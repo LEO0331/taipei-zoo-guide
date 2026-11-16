@@ -1,4 +1,6 @@
-const CACHE_NAME = 'taipei-zoo-guide-v6';
+const CACHE_NAME = 'taipei-zoo-guide-v7';
+const previousCache = /^taipei-zoo-guide-v\d+$/;
+const matchCached = (request) => caches.open(CACHE_NAME).then((cache) => cache.match(request));
 const basePath = new URL(self.registration.scope).pathname.replace(/\/$/, '');
 const withBase = (path) => `${basePath}${path.startsWith('/') ? path : `/${path}`}` || '/';
 const APP_SHELL = [
@@ -20,7 +22,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
+      Promise.all(keys.filter((key) => key !== CACHE_NAME && previousCache.test(key)).map((key) => caches.delete(key))),
     ).then(() => self.clients.claim()),
   );
 });
@@ -35,14 +37,14 @@ self.addEventListener('fetch', (event) => {
     event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)));
     return response;
   };
-  const networkFirst = () => fetch(event.request).then(cacheResponse).catch(() => caches.match(event.request));
+  const networkFirst = () => fetch(event.request).then(cacheResponse).catch(() => matchCached(event.request));
   if (event.request.mode === 'navigate') {
-    event.respondWith(networkFirst().then((response) => response || caches.match(withBase('/'))));
+    event.respondWith(networkFirst().then((response) => response || matchCached(withBase('/'))));
     return;
   }
   if (requestUrl.pathname.includes('/data/')) {
     event.respondWith(networkFirst());
     return;
   }
-  event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request).then(cacheResponse)));
+  event.respondWith(matchCached(event.request).then((cached) => cached || fetch(event.request).then(cacheResponse)));
 });

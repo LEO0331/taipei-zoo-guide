@@ -49,6 +49,7 @@ import {
 } from './utils/zooData';
 import { buildTaipeiBiodiversitySpeciesSurveyPointSummary, buildZooGuideSummary, buildZooPlantSummary, getZooEventStatus } from './utils/zooGuideData';
 import { assetPath } from './utils/assets';
+import { escapeCsvCell } from './utils/csvExport';
 
 type Tab = 'animals' | 'plants' | 'biodiversity' | 'birds' | 'reptiles' | 'exhibits' | 'events' | 'map' | 'overview' | 'notes';
 type NavigationGroup = 'zoo' | 'nature' | 'visit' | 'data';
@@ -855,7 +856,11 @@ function RiverfrontBirdGuide({ records, search, language, onSelect }: { records:
   const query = search.trim().toLowerCase();
   const filtered = records.filter(r => (!query || [r.commonNameZh,r.scientificName,r.familyName,r.region,r.statusRaw].some(v=>v.toLowerCase().includes(query))) && (!region || r.region===region) && (!month || String(r.month)===month) && (!status || r.residencyTags.includes(status as never)) && (!endemic || r.endemicType !== 'none') && (!alien || r.isAlienSpecies));
   const summary=birdSummary(filtered); const zh=language==='zh';
-  const exportRows = () => { const csv=['Chinese name,Scientific name,Family,Status,Period,Region,Count,Longitude,Latitude', ...filtered.map(r=>[r.commonNameZh,r.scientificName,r.familyName,r.statusRaw,r.observationPeriod,r.region,r.observedCount,r.longitude,r.latitude].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(','))].join('\n'); const link=document.createElement('a'); link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); link.download='riverfront-bird-observations.csv'; link.click(); URL.revokeObjectURL(link.href); };
+  const exportRows = () => {
+    const header = 'Chinese name,Scientific name,Family,Status,Period,Region,Count,Longitude,Latitude';
+    const body = filtered.map((record) => [record.commonNameZh, record.scientificName, record.familyName, record.statusRaw, record.observationPeriod, record.region, record.observedCount, record.longitude, record.latitude].map(escapeCsvCell).join(','));
+    downloadCsv('riverfront-bird-observations.csv', header, body);
+  };
   return <>
     <header className="section-heading bird-heading"><p className="eyebrow">Taipei Nature & Wildlife · historical survey explorer</p><h2>{zh?'河濱鳥類觀察':'Riverfront Bird Observations'}</h2><p>{zh?'探索歷史調查中的鳥種、河域與季節記錄。不是即時目擊、預報或保證可觀察資訊。':'Explore historical bird survey records by species, river area, and season. This is not a real-time sighting service, forecast, or viewing guarantee.'}</p></header>
     <section className="filters bird-filters"><div className="filter-grid compact"><label>{zh?'河域':'River area'}<select value={region} onChange={e=>setRegion(e.target.value)}><option value="">{zh?'全部':'All'}</option>{[...new Set(records.map(r=>r.region))].map(v=><option key={v}>{v}</option>)}</select></label><label>{zh?'月份':'Month'}<select value={month} onChange={e=>setMonth(e.target.value)}><option value="">{zh?'全部':'All'}</option>{Array.from({length:12},(_,i)=>String(i+1)).map(v=><option key={v}>{v}</option>)}</select></label><label>{zh?'遷徙／居留':'Residency'}<select value={status} onChange={e=>setStatus(e.target.value)}><option value="">{zh?'全部':'All'}</option><option value="resident">{zh?'留鳥':'Resident'}</option><option value="winter_visitor">{zh?'冬候鳥':'Winter visitor'}</option><option value="summer_visitor">{zh?'夏候鳥':'Summer visitor'}</option><option value="passage_migrant">{zh?'過境鳥':'Passage migrant'}</option></select></label></div><div className="toggles"><label><input type="checkbox" checked={endemic} onChange={e=>setEndemic(e.target.checked)}/>{zh?'特有分類':'Endemic taxa'}</label><label><input type="checkbox" checked={alien} onChange={e=>setAlien(e.target.checked)}/>{zh?'外來種標記':'Alien species'}</label><button className="primary-button" onClick={exportRows}>{zh?'匯出篩選 CSV':'Export filtered CSV'}</button></div></section>
@@ -873,7 +878,11 @@ function RiverfrontReptileGuide({ records, search, language, onSelect }: { recor
   const query = search.trim().toLocaleLowerCase();
   const filtered = records.filter((record) => (!query || [record.commonNameZh, record.scientificName, record.familyName, record.group, record.region].some((value) => value.toLocaleLowerCase().includes(query))) && (!region || record.region === region) && (!family || record.familyName === family) && (!month || String(record.month) === month) && (!endemic || record.endemicType !== 'none') && (!alien || record.isAlienSpecies));
   const summary = reptileSummary(filtered);
-  const exportCsv = () => { const header = 'ID,Group,Family,Chinese name,Scientific name,Period,Time,Region,Count,Longitude,Latitude'; const body = filtered.map((record) => [record.sourceSequenceNumber, record.group, record.familyName, record.commonNameZh, record.scientificName, record.observationPeriod, record.observationTime, record.region, record.observedCount, record.longitude, record.latitude].map((value) => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')); const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([[header, ...body].join('\n')], { type: 'text/csv' })); link.download = 'riverfront-reptile-observations.csv'; link.click(); URL.revokeObjectURL(link.href); };
+  const exportCsv = () => {
+    const header = 'ID,Group,Family,Chinese name,Scientific name,Period,Time,Region,Count,Longitude,Latitude';
+    const body = filtered.map((record) => [record.sourceSequenceNumber, record.group, record.familyName, record.commonNameZh, record.scientificName, record.observationPeriod, record.observationTime, record.region, record.observedCount, record.longitude, record.latitude].map(escapeCsvCell).join(','));
+    downloadCsv('riverfront-reptile-observations.csv', header, body);
+  };
   return <>
     <header className="section-heading reptile-heading"><p className="eyebrow">Taipei Nature & Wildlife · historical survey explorer</p><h2>{zh ? '河濱爬蟲觀察' : 'Riverfront Reptile Observations'}</h2><p>{zh ? '探索臺北河濱歷史爬蟲調查紀錄；並非即時目擊、目前分布或保證可觀察資訊。' : 'Explore Taipei riverfront historical reptile survey records. This is not a real-time sighting service, current distribution model, or viewing guarantee.'}</p></header>
     <section className="filters bird-filters"><div className="filter-grid compact"><label>{zh ? '河域' : 'River area'}<select value={region} onChange={(event) => setRegion(event.target.value)}><option value="">{zh ? '全部' : 'All'}</option>{[...new Set(records.map((record) => record.region))].map((value) => <option key={value}>{value}</option>)}</select></label><label>{zh ? '科' : 'Family'}<select value={family} onChange={(event) => setFamily(event.target.value)}><option value="">{zh ? '全部' : 'All'}</option>{[...new Set(records.map((record) => record.familyName))].map((value) => <option key={value}>{value}</option>)}</select></label><label>{zh ? '月份' : 'Month'}<select value={month} onChange={(event) => setMonth(event.target.value)}><option value="">{zh ? '全部' : 'All'}</option>{Array.from({ length: 12 }, (_, index) => String(index + 1)).map((value) => <option key={value}>{value}</option>)}</select></label></div><div className="toggles"><label><input type="checkbox" checked={endemic} onChange={(event) => setEndemic(event.target.checked)} />{zh ? '特有分類' : 'Endemic taxa'}</label><label><input type="checkbox" checked={alien} onChange={(event) => setAlien(event.target.checked)} />{zh ? '外來種標記' : 'Alien species'}</label><button className="primary-button" onClick={exportCsv}>{zh ? '匯出篩選 CSV' : 'Export filtered CSV'}</button></div></section>
@@ -883,6 +892,15 @@ function RiverfrontReptileGuide({ records, search, language, onSelect }: { recor
     <p className="notice subtle">{zh ? '記錄模式可能反映爬蟲活動，也可能反映調查時間與努力差異；觀察時間是記錄發生的時間，不是保證動物活動時間。' : 'Recorded patterns may reflect reptile activity as well as survey timing and effort. Observation time is when surveys recorded animals, not guaranteed activity.'}</p>
     <div className="table-wrap"><table className="observation-table" data-testid="riverfront-reptile-table"><thead><tr>{[zh ? 'ID' : 'ID', zh ? '類群' : 'Group', zh ? '科' : 'Family', zh ? '中文名' : 'Chinese name', zh ? '學名' : 'Scientific name', zh ? '期間' : 'Period', zh ? '時間' : 'Time', zh ? '河域' : 'Region', zh ? '數量' : 'Count', 'TWD97 X', 'TWD97 Y', zh ? '經度' : 'Longitude', zh ? '緯度' : 'Latitude'].map((label) => <th key={label}>{label}</th>)}</tr></thead><tbody>{filtered.slice(0, 200).map((record) => <tr key={record.id} onClick={() => onSelect(record)}><td>{record.sourceSequenceNumber}</td><td>{record.group}</td><td>{record.familyName}</td><td>{record.commonNameZh}</td><td><em>{record.scientificName}</em></td><td>{record.observationPeriod}</td><td>{record.observationTime}</td><td>{record.region}</td><td>{record.observedCount}</td><td>{record.xTwd97Raw}</td><td>{record.yTwd97Raw}</td><td>{formatTableCoordinate(record.longitude)}</td><td>{formatTableCoordinate(record.latitude)}</td></tr>)}</tbody></table></div>
   </>;
+}
+
+function downloadCsv(filename: string, header: string, rows: string[]) {
+  const url = URL.createObjectURL(new Blob([[header, ...rows].join('\n')], { type: 'text/csv' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 function MapBounds({ points }: { points: MapPoint[] }) {
@@ -938,6 +956,7 @@ function GuideMap({
   areas,
   events,
   language,
+  isLoading,
   onLoadDataset,
   onSelect,
 }: {
@@ -948,6 +967,7 @@ function GuideMap({
   areas: ZooExhibitArea[];
   events: ZooEvent[];
   language: Language;
+  isLoading: boolean;
   onLoadDataset: (dataset: DatasetKey) => Promise<void>;
   onSelect: (record: SelectedRecord) => void;
 }) {
@@ -985,9 +1005,9 @@ function GuideMap({
         <MapContainer center={[24.9985, 121.582]} zoom={16} minZoom={14} scrollWheelZoom className="map">
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          <MapBounds points={points} />
+          {!isLoading && <MapBounds points={points} />}
           {layers.animals && animalPoints.map((animal, index) => (
             <Marker key={`${animal.id}-${index}`} position={[animal.latitude, animal.longitude]} icon={mapIcon('animal')}>
               <Popup><div className="popup-content"><strong>{animal.nameZh}</strong><span>{animal.exhibitArea}</span><button onClick={() => onSelect(animal)}>{t.viewDetails}</button></div></Popup>
@@ -1036,7 +1056,7 @@ function GuideMap({
       </div>
       <p className="notice">{t.coordinateNotice}</p>
       {layers.biodiversity && <p className="notice subtle">{t.biodiversityMapNotice}</p>}
-      <NearbyAnimals animals={animals} language={language} onSelect={onSelect} />
+      {isLoading ? <LoadingState language={language} /> : <NearbyAnimals animals={animals} language={language} onSelect={onSelect} />}
     </section>
   );
 }
@@ -1345,7 +1365,9 @@ export default function App() {
       <main>
         <GroupedNavigation activeTab={activeTab} setActiveTab={setActiveTab} language={language} />
         {!['overview', 'notes'].includes(activeTab) && <GlobalSearch value={search} onChange={setSearch} language={language} />}
-        {isTabLoading ? <LoadingState language={language} /> : <>
+        {activeTab === 'map' ? (
+          <GuideMap animals={filterAnimals(animals, filters)} plants={plants} biodiversity={biodiversity} reptiles={reptiles} areas={exhibitAreas} events={events} language={language} isLoading={isTabLoading} onLoadDataset={loadDataset} onSelect={setSelected} />
+        ) : isTabLoading ? <LoadingState language={language} /> : <>
           {activeTab === 'animals' && <AnimalGuide animals={animals} filters={filters} setFilters={setAnimalFilters} language={language} onSelect={setSelected} />}
           {activeTab === 'plants' && <PlantGuide plants={plants} search={search} language={language} onSelect={setSelected} />}
           {activeTab === 'biodiversity' && <BiodiversityGuide records={biodiversity} datasetSummary={biodiversitySummary} search={search} language={language} onLoadDetails={() => void loadDataset('biodiversity')} isLoadingDetails={loading.includes('biodiversity')} onSelect={setSelected} />}
@@ -1353,7 +1375,6 @@ export default function App() {
           {activeTab === 'reptiles' && <RiverfrontReptileGuide records={reptiles} search={search} language={language} onSelect={setSelected} />}
           {activeTab === 'exhibits' && <ExhibitGuide areas={exhibitAreas} animals={animals} search={search} language={language} onSelect={setSelected} />}
           {activeTab === 'events' && <EventGuide events={events} search={search} language={language} onSelect={setSelected} />}
-          {activeTab === 'map' && <GuideMap animals={filterAnimals(animals, filters)} plants={plants} biodiversity={biodiversity} reptiles={reptiles} areas={exhibitAreas} events={events} language={language} onLoadDataset={loadDataset} onSelect={setSelected} />}
           {activeTab === 'overview' && <Overview animals={animals} plants={plants} biodiversitySummary={biodiversitySummary} birds={birds} reptiles={reptiles} areas={exhibitAreas} events={events} summary={summary} language={language} />}
           {activeTab === 'notes' && <DataNotes language={language} />}
         </>}

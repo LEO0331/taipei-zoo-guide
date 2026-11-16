@@ -65,9 +65,16 @@
 
 ## Remaining Risk
 
+- Security audit of `d20f2f7` on 2026-11-16 found no high or critical issues in the reviewed source or common credential patterns in tracked files. The npm advisory scan reported zero vulnerabilities.
+- GitHub Actions still uses mutable release tags. Pinning direct actions to verified commit SHAs can reduce supply-chain exposure.
+- Automatic Taipei Open Data refresh still depends on the upstream service. The animal fetcher has no request timeout or page limit and removes prior raw pages before a successful refresh. A bounded download staged before replacement would improve reliability for CI and local refreshes.
+
 - The default system Node at `/usr/local/bin/node` is v20.2.0 and cannot run current Vite/Rolldown. Use the bundled Node path or upgrade local Node to satisfy Vite's engine requirement.
 - Biodiversity coordinates are historical survey points only; they are not current sightings, zoo exhibit locations, population estimates, or habitat boundaries.
 
 ## Next
+
+- `feat-021` restricted Pages write and OIDC permissions to the deploy job, disabled persisting checkout credentials, isolated service worker reads and cleanup, and escaped formula-like text in both riverfront CSV exports. A scan of the 12,146 current bird and reptile records found no affected export values.
+- The map uses the canonical OpenStreetMap tile endpoint and starts displaying tiles while the default datasets load. The production-preview test held the plant response and verified that tiles rendered first on desktop and mobile. Live tile latency was outside that measurement. Verification passed with 40 unit tests, 16 E2E checks, both build variants, and zero npm advisories.
 
 No active task remains. The next session can restart from `./init.sh` with a Node version that satisfies Vite.

@@ -141,7 +141,7 @@ npm run test:e2e
 
 ## 營運狀態
 
-- Service Worker v6 對導覽與產生資料採網路優先，會立即啟用並清除舊版快取，避免發布後取得過期內容。
+- Service Worker 對導覽與產生資料採網路優先，會立即啟用，並只清除本導覽的舊版快取。
 - `npm audit --audit-level=moderate` 納入發布驗證，目前在此門檻沒有安全性通報。
 - Playwright E2E 會在桌面版與 390px 寬度測試正式預覽；[瀏覽器冒煙測試](docs/browser-smoke-test.md)保留為人工發布備援流程。
 - 資料概覽包含受限的河濱生態比較，只並列歷史鳥類／爬蟲物種數；不可解讀為族群、棲地品質或目前目擊資訊的比較。

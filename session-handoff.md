@@ -2,6 +2,7 @@
 
 ## Current Objective
 
+- `feat-021` completed a defensive audit of main `d20f2f7` and applied local fixes for Pages permissions, cache isolation, and riverfront CSV formula handling. The map renders the base layer while default data loads. See `progress.md` for the remaining CI hardening and live data refresh findings.
 - Features `feat-011`, `feat-012`, and `feat-013` are implemented.
 - The app now includes a separate Taipei biodiversity survey point module for urban ecology learning.
 - Feature `feat-012` adds a separate Riverfront Bird Observations module for historical 2012–2015 riverfront surveys.
@@ -48,6 +49,7 @@
 | 90-day sequence validation | Current local desktop browser smoke run passed; repeat the documented 390px check before each release |
 | Automated browser E2E | 14 Playwright production-preview checks passed across desktop and 390px mobile; CI uploads screenshots/traces on failure |
 | English source supplements | 313 animals and 17 areas retained; 254 animal and 15 exhibit matches enriched; exceptions remain in conversion report |
+| Security audit and map display | 40 unit tests, 16 E2E checks, standard and GitHub Pages builds, zero npm advisories |
 
 ## Decisions
 
