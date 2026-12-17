@@ -23,7 +23,14 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run convert:data
       - run: node --check public/service-worker.js
+      - run: npm run lint
+      - name: Formatting migration baseline (advisory)
+        run: npm run format:check
+        continue-on-error: true
       - run: npm test
+      - run: npm run test:mutation
+      - run: npm run check:codemod
+      - run: npm run check:unused
       - run: npm run build
       - run: npm run check:architecture
       - run: npm run check:budgets

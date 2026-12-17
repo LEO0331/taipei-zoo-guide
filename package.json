@@ -23,7 +23,18 @@
     "data:convert:plants": "tsx scripts/convertZooPlants.ts && tsx scripts/buildZooPlantSummary.ts",
     "data:convert:biodiversity": "tsx scripts/convertTaipeiBiodiversitySpeciesSurveyPoints.ts && tsx scripts/buildTaipeiBiodiversitySpeciesSurveyPointSummary.ts",
     "check:architecture": "node scripts/checkArchitecture.mjs",
-    "check:budgets": "node scripts/checkBudgets.mjs"
+    "check:budgets": "node scripts/checkBudgets.mjs",
+    "generate:schemas": "node scripts/generateSchemas.mjs",
+    "pretest": "npm run generate:schemas",
+    "prebuild": "npm run generate:schemas",
+    "predev": "npm run generate:schemas",
+    "preconvert:data": "npm run generate:schemas",
+    "lint": "eslint src/App.tsx src/data src/features src/utils/observationContracts.ts src/utils/sourceCsv.ts scripts/sourceAdmission.ts",
+    "format": "prettier --write src/data/*.ts src/utils/observationContracts.ts src/utils/sourceCsv.ts scripts/sourceAdmission.ts",
+    "format:check": "prettier --check src/data/*.ts src/utils/observationContracts.ts src/utils/sourceCsv.ts scripts/sourceAdmission.ts",
+    "test:mutation": "node scripts/mutationSmoke.mjs",
+    "check:codemod": "node scripts/codemodCsvImports.mjs",
+    "check:unused": "node scripts/reportUnusedExports.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",

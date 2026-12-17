@@ -19,3 +19,5 @@ vitest.config.d.ts
 
 /data/pending/
 /public/.data-candidate-*/
+
+/src/data/generatedSchemas.ts

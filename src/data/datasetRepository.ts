@@ -1,3 +1,6 @@
+import { generatedSchemas } from './generatedSchemas';
+import { matchesSchema } from './schemaRuntime';
+import { recordOperation } from './operationTrace';
 import type { ZooAnimal, ZooPlantRecord, ZooExhibitArea, ZooEvent, TaipeiBiodiversitySpeciesSurveyPointRecord, TaipeiBiodiversitySpeciesSurveyPointSummary, RiverfrontBirdObservation, RiverfrontReptileObservation } from '../models';
 import { assetPath } from '../utils/assets';
 export type Datasets = {animals:ZooAnimal[];plants:ZooPlantRecord[];exhibits:ZooExhibitArea[];events:ZooEvent[];biodiversity:TaipeiBiodiversitySpeciesSurveyPointRecord[];biodiversitySummary:TaipeiBiodiversitySpeciesSurveyPointSummary;birds:RiverfrontBirdObservation[];reptiles:RiverfrontReptileObservation[]};
@@ -9,9 +12,10 @@ const finite = (x:unknown): x is number => typeof x==='number' && Number.isFinit
 const count = (x:unknown) => finite(x)&&x>=0;
 const strings = (x:unknown) => Array.isArray(x)&&x.every(v=>typeof v==='string');
 export function validCoordinate(latitude:unknown, longitude:unknown): boolean {return finite(latitude)&&finite(longitude)&&Math.abs(latitude)<=90&&Math.abs(longitude)<=180;}
-const validLink = (x:unknown) => typeof x==='string' && /^https?:\/\//i.test(x);
+const validLink = (x:unknown) => {if(typeof x!=='string')return false;try{const url=new URL(x);return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password;}catch{return false;}};
 export function validateDataset<K extends DatasetKey>(key:K, value:unknown): Datasets[K] {
   const invalid=()=>{throw Error('Invalid dataset: '+key);};
+  if(!matchesSchema(generatedSchemas[key],value))return invalid();
   if(key==='biodiversitySummary'){
     if(!object(value))return invalid();
     for(const field of ['totalRecords','uniqueSpeciesNameCount','recordsWithinTaipeiBounds','recordsNearZooArea'])if(!count(value[field]))return invalid();
@@ -50,9 +54,9 @@ export function createDatasetRepository(fetcher:typeof fetch=fetch, pathFor:(pat
       const limit=key==='biodiversity'?130_000_000:20_000_000;
       if(!response.ok||!response.body||Number(response.headers.get('content-length')??0)>limit)throw Error('Dataset unavailable');
       const reader=response.body.getReader();let size=0;const chunks:string[]=[];const decoder=new TextDecoder('utf-8',{fatal:true});
-      try{for(;;){const part=await reader.read();if(part.done)break;size+=part.value.length;if(size>limit)throw Error('Dataset too large');chunks.push(decoder.decode(part.value,{stream:true}));}chunks.push(decoder.decode());return validateDataset(key,JSON.parse(chunks.join('')));}
+      try{for(;;){const part=await reader.read();if(part.done)break;size+=part.value.length;if(size>limit)throw Error('Dataset too large');chunks.push(decoder.decode(part.value,{stream:true}));}chunks.push(decoder.decode());const value=validateDataset(key,JSON.parse(chunks.join('')));recordOperation('dataset','ready');return value;}
       finally{await reader.cancel();}
-    })().catch(error=>{pending.delete(key);throw error;});
+    })().catch(error=>{pending.delete(key);recordOperation('dataset','unavailable');throw error;});
     pending.set(key,request);return request;
   }
   return {load};
