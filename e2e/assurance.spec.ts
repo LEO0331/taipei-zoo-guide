@@ -4,7 +4,8 @@ import {readFile} from 'node:fs/promises';
 const require=createRequire(import.meta.url);
 
 test.describe('dataset admission and accessibility',()=>{
- test.use({serviceWorkers:'block',reducedMotion:'reduce'});
+ test.use({serviceWorkers:'block'});
+ test.beforeEach(async({page})=>{await page.emulateMedia({reducedMotion:'reduce'});});
  test('failed dataset stays unavailable and can retry independently',async({page})=>{
   let fail=true;
   await page.route('**/data/zoo-animals.json',route=>fail?route.fulfill({status:503,body:'synthetic'}):route.continue());
@@ -44,7 +45,7 @@ test.describe('dataset admission and accessibility',()=>{
   if(en)await page.getByRole('button',{name:'English',exact:true}).click();
   await page.getByRole('button',{name:en?'Data & Notes':'資料與說明',exact:true}).click();
   // Notes is the last secondary navigation destination in either language.
-  await page.locator('button').filter({hasText:en?/^Data Notes$|^Data & Notes$|^Notes$/:/^資料說明$|^資料與說明$/}).last().click();
+  await page.getByRole('button',{name:en?'Data Notes':'資料說明',exact:true}).click();
   await expect(page.locator('.notes-page')).toBeVisible();
   await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
   const violations=await page.evaluate(async()=>{

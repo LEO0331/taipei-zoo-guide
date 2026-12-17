@@ -34,7 +34,8 @@
     "format:check": "prettier --check src/data/*.ts src/utils/observationContracts.ts src/utils/sourceCsv.ts scripts/sourceAdmission.ts",
     "test:mutation": "node scripts/mutationSmoke.mjs",
     "check:codemod": "node scripts/codemodCsvImports.mjs",
-    "check:unused": "node scripts/reportUnusedExports.mjs"
+    "check:unused": "node scripts/reportUnusedExports.mjs",
+    "check:sources": "node scripts/verifyRetainedSources.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
