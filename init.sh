@@ -9,12 +9,18 @@ npm ci
 echo "=== npm run convert:data ==="
 npm run convert:data
 
+echo "=== npm run lint ==="
+npm run lint
 echo "=== npm test ==="
 npm test
 
+echo "=== npm run test:mutation ==="
+npm run test:mutation
 echo "=== npm run build ==="
 npm run build
 
+npm run check:architecture
+npm run check:budgets
 echo "=== GITHUB_PAGES=true npm run build ==="
 GITHUB_PAGES=true npm run build
 
@@ -23,7 +29,7 @@ npm audit --audit-level=moderate
 
 echo "=== Verification Complete ==="
 echo ""
-echo "Optional live data refresh:"
+echo "Optional source candidate staging (retained sources unchanged):"
 echo "  npm run fetch:data"
 echo "  RESOURCE_URL=<official-csv-url> npm run data:fetch:exhibit-areas"
 echo "  RESOURCE_URL=<official-csv-url> npm run data:fetch:events"

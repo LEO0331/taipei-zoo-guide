@@ -12,7 +12,9 @@
       "id": "feat-002",
       "name": "Taipei Open Data pipeline",
       "description": "Fetch raw API pages into data/raw/zoo-animals and convert them into public/data static JSON with coordinate/media/report handling.",
-      "dependencies": ["feat-001"],
+      "dependencies": [
+        "feat-001"
+      ],
       "status": "done",
       "evidence": "npm run fetch:data fetched 313 records; npm run convert:data generated 313 records with 313 valid coordinates, 312 photo-link records, 3 audio-link records, and 70 video-link records."
     },
@@ -20,7 +22,10 @@
       "id": "feat-003",
       "name": "GitHub Pages deployment",
       "description": "Build and deploy dist/ through GitHub Actions with test, data refresh, conversion, and Pages artifact upload.",
-      "dependencies": ["feat-001", "feat-002"],
+      "dependencies": [
+        "feat-001",
+        "feat-002"
+      ],
       "status": "done",
       "evidence": ".github/workflows/deploy-pages.yml added. Vite base switches to /taipei-zoo-guide/ when GITHUB_PAGES=true. Verified with GITHUB_PAGES=true npm run build."
     },
@@ -28,7 +33,11 @@
       "id": "feat-004",
       "name": "Agent harness",
       "description": "Maintain AGENTS.md, feature_list.json, progress.md, init.sh, and session-handoff.md so future agents can restart, verify, and stay in scope.",
-      "dependencies": ["feat-001", "feat-002", "feat-003"],
+      "dependencies": [
+        "feat-001",
+        "feat-002",
+        "feat-003"
+      ],
       "status": "done",
       "evidence": "Harness validation scored 100/100. ./init.sh passed: npm ci, npm run convert:data, npm test, npm run build, GITHUB_PAGES=true npm run build, and npm audit --audit-level=moderate."
     },
@@ -36,7 +45,9 @@
       "id": "feat-005",
       "name": "Visual browser QA",
       "description": "Run Playwright E2E coverage against the production preview at desktop and 390px mobile widths, with a manual smoke-test fallback for navigation, filters, maps, exports, details, cache updates, and offline behavior.",
-      "dependencies": ["feat-001"],
+      "dependencies": [
+        "feat-001"
+      ],
       "status": "done",
       "evidence": "Playwright E2E runs 14 checks against vite preview in desktop and 390px mobile projects, retains screenshots/traces on failure, and uploads failure artifacts in GitHub Actions. docs/browser-smoke-test.md remains the manual fallback."
     },
@@ -44,7 +55,11 @@
       "id": "feat-006",
       "name": "Code review fixes",
       "description": "Fix review findings in deployment path handling, generated URL safety, storage robustness, data conversion freshness, and dataset marker parsing.",
-      "dependencies": ["feat-001", "feat-002", "feat-003"],
+      "dependencies": [
+        "feat-001",
+        "feat-002",
+        "feat-003"
+      ],
       "status": "done",
       "evidence": "./init.sh passed after fixes. Additional checks confirmed Pages manifest/icon paths are repository-safe, generated data has 313 records with 313 valid coordinates, and badUrls=0."
     },
@@ -52,7 +67,11 @@
       "id": "feat-007",
       "name": "AI slop cleanup",
       "description": "Reduce cleanup smells without changing behavior: brittle coordinate checks, repeated media counts, repeated row-field lookups, root non-null assertion, and weak API-row regression coverage.",
-      "dependencies": ["feat-001", "feat-002", "feat-006"],
+      "dependencies": [
+        "feat-001",
+        "feat-002",
+        "feat-006"
+      ],
       "status": "done",
       "evidence": "./init.sh passed after cleanup: npm ci, npm run convert:data, npm test, npm run build, GITHUB_PAGES=true npm run build, and npm audit --audit-level=moderate."
     },
@@ -60,7 +79,10 @@
       "id": "feat-008",
       "name": "Vite env type build fix",
       "description": "Keep the Vite client env declaration tracked so clean checkouts type import.meta.env correctly.",
-      "dependencies": ["feat-001", "feat-003"],
+      "dependencies": [
+        "feat-001",
+        "feat-003"
+      ],
       "status": "done",
       "evidence": "src/vite-env.d.ts was ignored by src/**/*.d.ts. .gitignore now allows that source declaration, and npm run build passes."
     },
@@ -68,7 +90,11 @@
       "id": "feat-009",
       "name": "Exhibit-area and event visitor guide",
       "description": "Add Taipei Zoo exhibit-area and event-calendar datasets, static conversion, relationships, navigation, filters, map layers, overview metrics, and licensing notes.",
-      "dependencies": ["feat-001", "feat-002", "feat-003"],
+      "dependencies": [
+        "feat-001",
+        "feat-002",
+        "feat-003"
+      ],
       "status": "done",
       "evidence": "Converted 17 exhibit areas and 116 events. All coordinates valid; 13 areas linked to animals, 68 events linked to areas, and 38 events linked to animals. npm test, local build, Pages build, desktop/mobile browser QA, and ./init.sh passed."
     },
@@ -76,7 +102,11 @@
       "id": "feat-010",
       "name": "Plant visitor guide",
       "description": "Add Taipei Zoo plant CSV data, static conversion, species summary, Plant Guide directory, taxonomy/location filters, plant map layer, overview metrics, data notes, and source-only media references.",
-      "dependencies": ["feat-001", "feat-002", "feat-009"],
+      "dependencies": [
+        "feat-001",
+        "feat-002",
+        "feat-009"
+      ],
       "status": "done",
       "evidence": "Converted 276 plant location records into 100 species. npm test and npm run build passed; final baseline verification is recorded in progress.md."
     },
@@ -84,7 +114,11 @@
       "id": "feat-011",
       "name": "Taipei biodiversity survey points",
       "description": "Add Taipei city biodiversity indicator species survey point data as a separate urban ecology module with annual CSV fetching, conversion, summary JSON, filters, clustered map layer, data table, notes, and PWA cache entries.",
-      "dependencies": ["feat-001", "feat-009", "feat-010"],
+      "dependencies": [
+        "feat-001",
+        "feat-009",
+        "feat-010"
+      ],
       "status": "done",
       "evidence": "Fetched 8 annual CSV resources and converted 72,286 biodiversity survey point records covering 2017-2024 and 2,318 species names. Verification recorded in progress.md."
     },
@@ -92,7 +126,9 @@
       "id": "feat-012",
       "name": "Riverfront bird observation explorer",
       "description": "Separate local-static Taipei riverfront bird data, TWD97-to-WGS84 conversion, historical discovery filters, dynamic seasonal and regional insights, table, and CSV export.",
-      "dependencies": ["feat-011"],
+      "dependencies": [
+        "feat-011"
+      ],
       "status": "done",
       "evidence": "Official CSV converted to 11,789 historical records, 108 species, 40 source families, 3 regions, 39,817 source-recorded individuals, and 11,789 validated WGS84 coordinates. npm run build passed."
     },
@@ -100,7 +136,9 @@
       "id": "feat-013",
       "name": "Riverfront reptile observation explorer",
       "description": "Separate historical Taipei riverfront reptile records with static TWD97-to-WGS84 conversion, discovery filters, insights, map layer, exports, and source-field preservation.",
-      "dependencies": ["feat-012"],
+      "dependencies": [
+        "feat-012"
+      ],
       "status": "done",
       "evidence": "Converted 357 official records into local JSON and GeoJSON, including 11 species, 8 families, 3 regions, 589 source-recorded individuals, and validated WGS84 coordinates. npm test and npm run build passed."
     },
@@ -108,7 +146,12 @@
       "id": "feat-014",
       "name": "Responsive grouped navigation",
       "description": "Replace the long flat tab strip with four top-level destination groups and an adaptive, compact second-level section row.",
-      "dependencies": ["feat-009", "feat-011", "feat-012", "feat-013"],
+      "dependencies": [
+        "feat-009",
+        "feat-011",
+        "feat-012",
+        "feat-013"
+      ],
       "status": "done",
       "evidence": "At 390px, four destination groups and all current sub-tabs fit without horizontal overflow. Group switching was checked in-browser; biodiversity now loads its 10 KB summary by default and defers the 113 MB detailed record file until requested. The hero title uses responsive no-wrap sizing. npm test (21 tests), npm run build, and GITHUB_PAGES=true npm run build passed."
     },
@@ -116,7 +159,9 @@
       "id": "feat-015",
       "name": "API-key-free map basemap",
       "description": "Use OpenStreetMap raster tiles with required attribution instead of CARTO tiles that display an API-key-required watermark.",
-      "dependencies": ["feat-001"],
+      "dependencies": [
+        "feat-001"
+      ],
       "status": "done",
       "evidence": "Map TileLayer now targets tile.openstreetmap.org and retains OpenStreetMap contributor attribution. Production build and diff checks passed."
     },
@@ -124,7 +169,9 @@
       "id": "feat-016",
       "name": "Language-consistent biodiversity chart labels",
       "description": "Show curated Chinese or English common names for the Most Recorded Species chart based on the selected interface language, without mixed-script labels.",
-      "dependencies": ["feat-011"],
+      "dependencies": [
+        "feat-011"
+      ],
       "status": "done",
       "evidence": "The chart uses a local bilingual species-label registry with language-safe fallbacks. 24 tests, local build, GitHub Pages build, and diff checks passed."
     },
@@ -132,7 +179,10 @@
       "id": "feat-017",
       "name": "Responsive localized observation tables",
       "description": "Keep Riverfront Bird and Reptile observation-table headers on one line, localize longitude and latitude, show coordinates to four decimal places, and use horizontal overflow rather than compressed columns on narrow screens.",
-      "dependencies": ["feat-012", "feat-013"],
+      "dependencies": [
+        "feat-012",
+        "feat-013"
+      ],
       "status": "done",
       "evidence": "Bird and reptile tables share the observation-table style, localized 經度／緯度 headers, and four-decimal coordinate display while retaining full-precision map and CSV values. 24 tests, local build, GitHub Pages build, and diff checks passed."
     },
@@ -140,7 +190,11 @@
       "id": "feat-018",
       "name": "Documented system architecture",
       "description": "Add bilingual Mermaid architecture diagrams that explain data sources, build-time conversion, static runtime data, the React/Leaflet app, service-worker caching, and GitHub Pages delivery.",
-      "dependencies": ["feat-001", "feat-002", "feat-003"],
+      "dependencies": [
+        "feat-001",
+        "feat-002",
+        "feat-003"
+      ],
       "status": "done",
       "evidence": "README.md and README-zh.md contain matching repository-native Mermaid architecture diagrams. Markdown and build verification recorded in progress.md."
     },
@@ -148,7 +202,11 @@
       "id": "feat-019",
       "name": "Operational advisory remediation",
       "description": "Address remaining customer-advisory gaps without changing established guide flows: compare riverfront ecology responsibly, expose reptile totals, add historical-method notes, derive provenance metadata, and document browser smoke testing.",
-      "dependencies": ["feat-011", "feat-012", "feat-013"],
+      "dependencies": [
+        "feat-011",
+        "feat-012",
+        "feat-013"
+      ],
       "status": "done",
       "evidence": "New Riverfront Ecology utility/component tests, regenerated source-derived metadata, bilingual disclosures, Overview cards, browser smoke-test checklist, advisory resolution audit, a 2026-09-04 desktop smoke run, and the documented decision to retain historical-learning positioning because no current-monitoring budget exists. Verification recorded in progress.md."
     },
@@ -156,7 +214,10 @@
       "id": "feat-020",
       "name": "Safe English source supplements",
       "description": "Fetch newer English Taipeizoo animal and display-area sources as supplements, preserve the canonical Chinese records, enrich verified matches, and retain unmatched records or material coordinate moves for review.",
-      "dependencies": ["feat-001", "feat-009"],
+      "dependencies": [
+        "feat-001",
+        "feat-009"
+      ],
       "status": "done",
       "evidence": "Fetched official English supplements, safely retained 313 animal and 17 exhibit records, enriched 254 animal and 15 exhibit matches, and recorded 22 coordinate-review exceptions plus 2 unmatched animal rows. 27 unit tests, 14 E2E checks, both builds, and audit passed."
     },
@@ -164,9 +225,207 @@
       "id": "feat-021",
       "name": "Security audit and faster first map display",
       "description": "Scope Pages deployment permissions, isolate service worker cache access, escape formula-looking CSV text, and show the map while default datasets load.",
-      "dependencies": ["feat-003", "feat-005", "feat-006"],
+      "dependencies": [
+        "feat-003",
+        "feat-005",
+        "feat-006"
+      ],
       "status": "done",
       "evidence": "Audited main d20f2f7. Recorded findings and follow-ups in progress.md. Unit tests and desktop/mobile E2E cover CSV escaping, early map tiles, and cache isolation."
+    }
+  ],
+  "engineeringBacklog": [
+    {
+      "id": "TZG-01",
+      "name": "Required CI gates",
+      "status": "candidate",
+      "implemented": "Reusable required-quality covers verification, dependency audit and formal; main-only Pages release depends on quality.",
+      "remaining": "Owner must enable main branch protection and require required-quality; no repo settings changed.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-02",
+      "name": "Runtime dataset schemas",
+      "status": "candidate",
+      "implemented": "AST-generated schemas for eight UI datasets plus coordinate/URL/count refinements; staged conversion validates all eight.",
+      "remaining": "Expand secondary publication artifacts and cross-dataset relationship constraints.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-03",
+      "name": "Dataset loading and failure isolation",
+      "status": "candidate",
+      "implemented": "Typed loading states, deduplication, timeout, retry; unavailable never treated as valid empty data.",
+      "remaining": "Cancellation/eviction of full dataset requests and per-layer partial dashboard counts.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-04",
+      "name": "Atomic offline release activation",
+      "status": "candidate",
+      "implemented": "SHA-256 manifest, content-addressed cache, fail-closed required installation, delayed activation, verified optional fetch, scope-bound cache; VM tests.",
+      "remaining": "First uncontrolled page and concurrent-hosting edge cases; explicit rollback and physical-device quota tests.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-05",
+      "name": "Source admission and publication",
+      "status": "candidate",
+      "implemented": "21 retained source identities and SHA-256 report; candidate fetchers, bounded network, staged complete conversion, backup on failed rename.",
+      "remaining": "Explicit human promotion workflow; directory swap is not a multi-file atomic transaction for live readers.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-06",
+      "name": "Privacy, wildlife and licensing",
+      "status": "partial",
+      "implemented": "Explicit 18-path data allowlist; generated year partitions derived only from admitted data; strip public bird surveyor and reptile raw fields; disallow unreviewed media artifacts.",
+      "remaining": "Owner review location sensitivity, raw public Git history, licensing and derived export precision; no expansion of precise coordinates.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-07",
+      "name": "App.tsx refactoring",
+      "status": "candidate",
+      "implemented": "Extract repository/hook and nine lazy feature modules; shared controls and detail panel separated.",
+      "remaining": "Further split navigation and domain-specific view helpers if complexity grows.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-08",
+      "name": "Converter and domain refactoring",
+      "status": "partial",
+      "implemented": "Canonical CSV and observation date/count contracts, generic grouping without unsafe casts, source admission module.",
+      "remaining": "Split remaining zooGuideData taxonomy/coordinate/event/summary responsibilities.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-09",
+      "name": "Refinement types and identities",
+      "status": "partial",
+      "implemented": "Finite coordinates, exact nonnegative count and date contracts; content SHA-256 identity with duplicate occurrence, ambiguity-aware matching.",
+      "remaining": "Legacy UI IDs remain for compatibility; full branded type and relationship migration pending.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-10",
+      "name": "Lint and formatting",
+      "status": "partial",
+      "implemented": "Locked ESLint, hook rules, scoped lint checks; Prettier migration check.",
+      "remaining": "Formatting is advisory pending baseline migration; stricter global TypeScript checks and full-repo lint pending.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-11",
+      "name": "Architecture enforcement",
+      "status": "candidate",
+      "implemented": "AST static import graph, domain-to-presentation boundaries, cycle detection and non-vacuity check.",
+      "remaining": "Extend to dynamic imports/re-exports and explicit dependency rules for all feature layers.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-12",
+      "name": "Browser E2E and accessibility",
+      "status": "candidate",
+      "implemented": "Existing desktop/mobile E2E; failure/retry, partition, keyboard, selected axe rules, real offline added.",
+      "remaining": "Final new browser run, broader WCAG and physical-device checks.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-13",
+      "name": "Reproducible builds and supply chain",
+      "status": "candidate",
+      "implemented": "Pinned Node and action SHAs, exact newly added tooling, dependency lock/audit, retained-only build and repeated manifest comparison.",
+      "remaining": "Fully hermetic runner and dependency artifact provenance; branch protection owner action.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-14",
+      "name": "Canonical CSV contracts",
+      "status": "candidate",
+      "implemented": "Duplicate animal parser removed, shared legacy parser, strict candidate admission and safe existing export encoder.",
+      "remaining": "Migrate remaining import compatibility exports and validate all historic source schemas against explicit contracts.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-15",
+      "name": "Large-dataset performance",
+      "status": "candidate",
+      "implemented": "Nine build-derived yearly partitions; worker fetch/parse, cancellation, scope label, partition and bundle budgets; preserve full dataset path.",
+      "remaining": "Full map dataset remains large; measure real-device memory/latency and optimize full-record indexing.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-16",
+      "name": "Property testing and fuzzing",
+      "status": "candidate",
+      "implemented": "Seeded fast-check CSV, negative quantity and independent coordinate cases; malformed API/source examples.",
+      "remaining": "Broader structured taxonomy/identity and malformed-source fuzz corpus.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-17",
+      "name": "Visual and data goldens",
+      "status": "partial",
+      "implemented": "Synthetic domain golden; bilingual visual comparison harness requires reviewed PNGs.",
+      "remaining": "Commit reviewed PNG baselines and verify final comparisons.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-18",
+      "name": "Differential tests",
+      "status": "candidate",
+      "implemented": "100 generated TM2-to-WGS84 cases compared with independent Proj4; bird aggregate oracle.",
+      "remaining": "Expand independent oracles for all aggregation and identity modules.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-19",
+      "name": "Codemods and cleanup",
+      "status": "partial",
+      "implemented": "AST named-import migration tool and potential unused-export report; duplicate CSV parser removed.",
+      "remaining": "Execute remaining migrations after review; report is advisory and not a complete unused-export analysis.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-20",
+      "name": "Mutation testing",
+      "status": "candidate",
+      "implemented": "Three selected runtime/CSV/date mutants; require assertion failure and restore original bytes.",
+      "remaining": "Broader mutation framework and coverage threshold.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-21",
+      "name": "Model tests and fault simulation",
+      "status": "candidate",
+      "implemented": "VM worker install/activation simulation, atomic rename failure/retry and bounded API tests.",
+      "remaining": "Full deterministic request race/replay and multi-release browser scenario.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-22",
+      "name": "Observability and staged releases",
+      "status": "partial",
+      "implemented": "Bounded local operation counters only; draft PR, versioned cache lifecycle and validated candidate stages.",
+      "remaining": "No remote telemetry; explicit staged rollout/rollback, field performance and opt-in diagnostics review.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-23",
+      "name": "TLA+ and SMT verification",
+      "status": "candidate",
+      "implemented": "Bounded three-edition release model, arithmetic count counterexample query in CI.",
+      "remaining": "Model-to-code correspondence, richer cache/client concurrency; not full-program proof.",
+      "evidence": "docs/engineering-readiness.md"
+    },
+    {
+      "id": "TZG-24",
+      "name": "Agent harness and domain evals",
+      "status": "candidate",
+      "implemented": "Acceptance tracker, executable schema/privacy/source/coordinate/observation checks, progress and handoff.",
+      "remaining": "Owner review and final-head evidence; no feature or privacy expansion without approval.",
+      "evidence": "docs/engineering-readiness.md"
     }
   ]
 }
