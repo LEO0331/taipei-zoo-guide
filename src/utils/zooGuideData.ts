@@ -806,13 +806,13 @@ function uniquePlantCount(records: ZooPlantRecord[]) {
   return new Set(records.map(getPlantSpeciesKey)).size;
 }
 
-function plantRowsBy<T extends string>(
-  plants: ZooPlantRecord[],
-  values: (plant: ZooPlantRecord) => T[],
-): Array<[T, ZooPlantRecord[]]> {
-  const groups = new Map<T, ZooPlantRecord[]>();
+function plantRowsBy<R, T extends string>(
+  plants: R[],
+  values: (plant: R) => T[],
+): Array<[T, R[]]> {
+  const groups = new Map<T, R[]>();
   for (const plant of plants) {
-    for (const value of values(plant)) groups.set(value, [...(groups.get(value) ?? []), plant]);
+    for (const value of values(plant)) { const group = groups.get(value); if (group) group.push(plant); else groups.set(value, [plant]); }
   }
   return [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'zh-Hant'));
 }
@@ -892,16 +892,16 @@ export function buildTaipeiBiodiversitySpeciesSurveyPointSummary(
 ): TaipeiBiodiversitySpeciesSurveyPointSummary {
   const dates = records.map((record) => record.surveyDate).filter((date): date is string => Boolean(date)).sort();
   const years = records.map((record) => record.surveyYear).filter((year): year is number => year !== undefined).sort((a, b) => a - b);
-  const byYear = plantRowsBy(records as unknown as ZooPlantRecord[], (record) => {
-    const surveyRecord = record as unknown as TaipeiBiodiversitySpeciesSurveyPointRecord;
+  const byYear = plantRowsBy(records, (record) => {
+    const surveyRecord = record;
     return surveyRecord.surveyYear ? [String(surveyRecord.surveyYear)] : [];
-  }) as unknown as Array<[string, TaipeiBiodiversitySpeciesSurveyPointRecord[]]>;
-  const byClass = plantRowsBy(records as unknown as ZooPlantRecord[], (record) => [(record as unknown as TaipeiBiodiversitySpeciesSurveyPointRecord).speciesClassGroup]) as unknown as Array<[BiodiversitySpeciesClassGroup, TaipeiBiodiversitySpeciesSurveyPointRecord[]]>;
-  const byMethod = plantRowsBy(records as unknown as ZooPlantRecord[], (record) => [(record as unknown as TaipeiBiodiversitySpeciesSurveyPointRecord).surveyMethodCategory]) as unknown as Array<[BiodiversitySurveyMethodCategory, TaipeiBiodiversitySpeciesSurveyPointRecord[]]>;
-  const bySpecies = plantRowsBy(records as unknown as ZooPlantRecord[], (record) => {
-    const surveyRecord = record as unknown as TaipeiBiodiversitySpeciesSurveyPointRecord;
+  });
+  const byClass = plantRowsBy(records, (record) => [(record).speciesClassGroup]);
+  const byMethod = plantRowsBy(records, (record) => [(record).surveyMethodCategory]);
+  const bySpecies = plantRowsBy(records, (record) => {
+    const surveyRecord = record;
     return surveyRecord.speciesName ? [surveyRecord.speciesName] : [];
-  }) as unknown as Array<[string, TaipeiBiodiversitySpeciesSurveyPointRecord[]]>;
+  });
   const speciesRows = bySpecies.map(([speciesName, rows]) => ({
     speciesName,
     speciesClassGroup: rows[0].speciesClassGroup,

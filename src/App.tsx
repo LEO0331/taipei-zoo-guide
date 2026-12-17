@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import {
@@ -47,13 +47,11 @@ import {
   getFilterOptions,
   getOfficialTopicPageUrl,
 } from './utils/zooData';
-import { buildTaipeiBiodiversitySpeciesSurveyPointSummary, buildZooGuideSummary, buildZooPlantSummary, getZooEventStatus } from './utils/zooGuideData';
-import { assetPath } from './utils/assets';
+import { buildTaipeiBiodiversitySpeciesSurveyPointSummary, buildZooPlantSummary } from './utils/zooGuideData';
+import { tabDatasets, useZooGuideData, type Tab, type DatasetKey } from './data/useZooGuideData';
 import { escapeCsvCell } from './utils/csvExport';
 
-type Tab = 'animals' | 'plants' | 'biodiversity' | 'birds' | 'reptiles' | 'exhibits' | 'events' | 'map' | 'overview' | 'notes';
 type NavigationGroup = 'zoo' | 'nature' | 'visit' | 'data';
-type DatasetKey = 'animals' | 'plants' | 'biodiversity' | 'biodiversitySummary' | 'birds' | 'reptiles' | 'exhibits' | 'events';
 type SelectedRecord = ZooAnimal | ZooPlantRecord | TaipeiBiodiversitySpeciesSurveyPointRecord | ZooExhibitArea | ZooEvent | RiverfrontBirdObservation | RiverfrontReptileObservation;
 type MapPoint = { id: string; latitude: number; longitude: number };
 
@@ -121,24 +119,6 @@ function useLanguage() {
   return [language, setLanguage] as const;
 }
 
-async function loadJson<T>(path: string, fallback: T): Promise<T> {
-  const response = await fetch(assetPath(path));
-  return response.ok ? (response.json() as Promise<T>) : fallback;
-}
-
-const tabDatasets: Record<Tab, DatasetKey[]> = {
-  animals: ['animals'],
-  plants: ['plants'],
-  biodiversity: ['biodiversitySummary'],
-  birds: ['birds'],
-  reptiles: ['reptiles'],
-  exhibits: ['animals', 'exhibits'],
-  events: ['events'],
-  map: ['animals', 'plants', 'exhibits', 'events'],
-  overview: ['animals', 'plants', 'biodiversitySummary', 'birds', 'reptiles', 'exhibits', 'events'],
-  notes: [],
-};
-
 const navigationGroups: Array<{
   id: NavigationGroup;
   labelZh: string;
@@ -151,50 +131,6 @@ const navigationGroups: Array<{
   { id: 'visit', labelZh: '規劃參觀', labelEn: 'Plan Your Visit', Icon: MapPinned, tabs: ['map', 'events'] },
   { id: 'data', labelZh: '資料與說明', labelEn: 'Data & Notes', Icon: BarChart3, tabs: ['overview', 'notes'] },
 ];
-
-function useZooGuideData(activeTab: Tab) {
-  const [animals, setAnimals] = useState<ZooAnimal[]>([]);
-  const [plants, setPlants] = useState<ZooPlantRecord[]>([]);
-  const [biodiversity, setBiodiversity] = useState<TaipeiBiodiversitySpeciesSurveyPointRecord[]>([]);
-  const [biodiversitySummary, setBiodiversitySummary] = useState<TaipeiBiodiversitySpeciesSurveyPointSummary | null>(null);
-  const [birds, setBirds] = useState<RiverfrontBirdObservation[]>([]);
-  const [reptiles, setReptiles] = useState<RiverfrontReptileObservation[]>([]);
-  const [exhibitAreas, setExhibitAreas] = useState<ZooExhibitArea[]>([]);
-  const [events, setEvents] = useState<ZooEvent[]>([]);
-  const [loading, setLoading] = useState<DatasetKey[]>([]);
-  const loaded = useRef(new Set<DatasetKey>());
-  const requests = useRef(new Map<DatasetKey, Promise<void>>());
-
-  const loadDataset = (dataset: DatasetKey): Promise<void> => {
-    if (loaded.current.has(dataset)) return Promise.resolve();
-    const pending = requests.current.get(dataset);
-    if (pending) return pending;
-    setLoading((current) => current.includes(dataset) ? current : [...current, dataset]);
-    const request = (async () => {
-      if (dataset === 'animals') setAnimals(await loadJson<ZooAnimal[]>('data/zoo-animals.json', []));
-      if (dataset === 'plants') setPlants(await loadJson<ZooPlantRecord[]>('data/zoo-plants.json', []));
-      if (dataset === 'biodiversity') setBiodiversity(await loadJson<TaipeiBiodiversitySpeciesSurveyPointRecord[]>('data/taipei-biodiversity-species-survey-points.json', []));
-      if (dataset === 'biodiversitySummary') setBiodiversitySummary(await loadJson<TaipeiBiodiversitySpeciesSurveyPointSummary | null>('data/taipei-biodiversity-species-survey-point-summary.json', null));
-      if (dataset === 'birds') setBirds(await loadJson<RiverfrontBirdObservation[]>('data/riverfront-bird-observations/observations.json', []));
-      if (dataset === 'reptiles') setReptiles(await loadJson<RiverfrontReptileObservation[]>('data/riverfront-reptile-observations/observations.json', []));
-      if (dataset === 'exhibits') setExhibitAreas(await loadJson<ZooExhibitArea[]>('data/zoo-exhibit-areas.json', []));
-      if (dataset === 'events') setEvents((await loadJson<ZooEvent[]>('data/zoo-events.json', [])).map((event) => ({ ...event, eventStatus: getZooEventStatus(event) })));
-      loaded.current.add(dataset);
-    })().finally(() => {
-      requests.current.delete(dataset);
-      setLoading((current) => current.filter((item) => item !== dataset));
-    });
-    requests.current.set(dataset, request);
-    return request;
-  };
-
-  useEffect(() => {
-    void Promise.all(tabDatasets[activeTab].map(loadDataset));
-  }, [activeTab]);
-
-  const summary = useMemo(() => buildZooGuideSummary(animals, exhibitAreas, events, plants, biodiversity, birds, reptiles), [animals, exhibitAreas, events, plants, biodiversity, birds, reptiles]);
-  return { animals, plants, biodiversity, biodiversitySummary, birds, reptiles, exhibitAreas, events, summary, loading, loadDataset };
-}
 
 function LanguageToggle({ language, setLanguage }: { language: Language; setLanguage: (value: Language) => void }) {
   return (
@@ -854,7 +790,7 @@ function BiodiversityGuide({
 function RiverfrontBirdGuide({ records, search, language, onSelect }: { records: RiverfrontBirdObservation[]; search: string; language: Language; onSelect: (record: RiverfrontBirdObservation) => void }) {
   const [region, setRegion] = useState(''); const [month, setMonth] = useState(''); const [status, setStatus] = useState(''); const [endemic, setEndemic] = useState(false); const [alien, setAlien] = useState(false);
   const query = search.trim().toLowerCase();
-  const filtered = records.filter(r => (!query || [r.commonNameZh,r.scientificName,r.familyName,r.region,r.statusRaw].some(v=>v.toLowerCase().includes(query))) && (!region || r.region===region) && (!month || String(r.month)===month) && (!status || r.residencyTags.includes(status as never)) && (!endemic || r.endemicType !== 'none') && (!alien || r.isAlienSpecies));
+  const filtered = records.filter(r => (!query || [r.commonNameZh,r.scientificName,r.familyName,r.region,r.statusRaw].some(v=>v.toLowerCase().includes(query))) && (!region || r.region===region) && (!month || String(r.month)===month) && (!status || r.residencyTags.includes(status as never)) && (!endemic || ['endemic_species','endemic_subspecies'].includes(r.endemicType)) && (!alien || r.isAlienSpecies));
   const summary=birdSummary(filtered); const zh=language==='zh';
   const exportRows = () => {
     const header = 'Chinese name,Scientific name,Family,Status,Period,Region,Count,Longitude,Latitude';
@@ -876,7 +812,7 @@ function RiverfrontReptileGuide({ records, search, language, onSelect }: { recor
   const zh = language === 'zh';
   const [region, setRegion] = useState(''); const [family, setFamily] = useState(''); const [month, setMonth] = useState(''); const [endemic, setEndemic] = useState(false); const [alien, setAlien] = useState(false);
   const query = search.trim().toLocaleLowerCase();
-  const filtered = records.filter((record) => (!query || [record.commonNameZh, record.scientificName, record.familyName, record.group, record.region].some((value) => value.toLocaleLowerCase().includes(query))) && (!region || record.region === region) && (!family || record.familyName === family) && (!month || String(record.month) === month) && (!endemic || record.endemicType !== 'none') && (!alien || record.isAlienSpecies));
+  const filtered = records.filter((record) => (!query || [record.commonNameZh, record.scientificName, record.familyName, record.group, record.region].some((value) => value.toLocaleLowerCase().includes(query))) && (!region || record.region === region) && (!family || record.familyName === family) && (!month || String(record.month) === month) && (!endemic || ['endemic_species','endemic_subspecies'].includes(record.endemicType)) && (!alien || record.isAlienSpecies));
   const summary = reptileSummary(filtered);
   const exportCsv = () => {
     const header = 'ID,Group,Family,Chinese name,Scientific name,Period,Time,Region,Count,Longitude,Latitude';
@@ -1348,13 +1284,15 @@ function Footer({ language }: { language: Language }) {
 export default function App() {
   const [language, setLanguage] = useLanguage();
   const [activeTab, setActiveTab] = useState<Tab>('animals');
-  const { animals, plants, biodiversity, biodiversitySummary, birds, reptiles, exhibitAreas, events, summary, loading, loadDataset } = useZooGuideData(activeTab);
+  const { animals, plants, biodiversity, biodiversitySummary, birds, reptiles, exhibitAreas, events, summary, loading, failed, loadDataset } = useZooGuideData(activeTab);
   const [search, setSearch] = useState('');
   const [animalFilters, setAnimalFilters] = useState<Filters>(defaultFilters);
   const [selected, setSelected] = useState<SelectedRecord | null>(null);
   const t = getTranslation(language);
   const filters = { ...animalFilters, search };
   const isTabLoading = tabDatasets[activeTab].some((dataset) => loading.includes(dataset));
+  const failures = failed.filter(key => tabDatasets[activeTab].includes(key) || (activeTab === 'map' && ['biodiversity','reptiles'].includes(key)) || (activeTab === 'biodiversity' && key === 'biodiversity')); 
+  const requiredFailed = failures.some(key => tabDatasets[activeTab].includes(key));
 
   return (
     <div className="app">
@@ -1365,9 +1303,10 @@ export default function App() {
       <main>
         <GroupedNavigation activeTab={activeTab} setActiveTab={setActiveTab} language={language} />
         {!['overview', 'notes'].includes(activeTab) && <GlobalSearch value={search} onChange={setSearch} language={language} />}
+        {failures.length > 0 && <section role="alert" className="notice"><p>{language === 'zh' ? '部分資料暫時無法載入，並非零筆紀錄。' : 'Some datasets are unavailable, not zero records.'}</p><button type="button" onClick={() => failures.forEach(key => void loadDataset(key))}>{language === 'zh' ? '重試' : 'Retry'}</button></section>}
         {activeTab === 'map' ? (
           <GuideMap animals={filterAnimals(animals, filters)} plants={plants} biodiversity={biodiversity} reptiles={reptiles} areas={exhibitAreas} events={events} language={language} isLoading={isTabLoading} onLoadDataset={loadDataset} onSelect={setSelected} />
-        ) : isTabLoading ? <LoadingState language={language} /> : <>
+        ) : requiredFailed ? null : isTabLoading ? <LoadingState language={language} /> : <>
           {activeTab === 'animals' && <AnimalGuide animals={animals} filters={filters} setFilters={setAnimalFilters} language={language} onSelect={setSelected} />}
           {activeTab === 'plants' && <PlantGuide plants={plants} search={search} language={language} onSelect={setSelected} />}
           {activeTab === 'biodiversity' && <BiodiversityGuide records={biodiversity} datasetSummary={biodiversitySummary} search={search} language={language} onLoadDetails={() => void loadDataset('biodiversity')} isLoadingDetails={loading.includes('biodiversity')} onSelect={setSelected} />}
