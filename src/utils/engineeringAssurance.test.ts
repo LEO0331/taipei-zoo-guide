@@ -9,13 +9,20 @@ import {escapeCsvCell} from './csvExport';
 import {observationDate,observationQuantity} from './observationContracts';
 import {twd97ToWgs84,parseZooDate} from './zooGuideData';
 import {validCoordinate,validateDataset} from '../data/datasetRepository';
-import {atomicWrite,boundedOfficialFetch,validatePage} from '../../scripts/sourceAdmission';
+import {atomicWrite,boundedOfficialFetch,validatePage,sourceIdentities} from '../../scripts/sourceAdmission';
 import {localDiagnostics,recordOperation} from '../data/operationTrace';
 import {birdSummary} from './riverfrontBirdData';
 import type {RiverfrontBirdObservation} from '../models';
 const require=createRequire(import.meta.url);
 const proj4=require('proj4') as (from:string,to:string,point:[number,number])=>[number,number];
 describe('engineering assurance',()=>{
+ it('matches reviewed synthetic data golden and preserves source identity under reordering',()=>{
+  const result={date:observationDate('2024','2','29'),invalidDay:observationDate('2023','2','29'),zero:observationQuantity('0'),unknown:observationQuantity('<5')};
+  expect(result).toEqual(JSON.parse(readFileSync('test/goldens/domain.json','utf8')));
+  const rows=[{x:'a',y:'b'},{x:'c',y:'d'},{x:'a',y:'b'}];
+  expect(new Set(sourceIdentities('fixture',rows))).toEqual(new Set(sourceIdentities('fixture',[...rows].reverse())));
+  expect(new Set(sourceIdentities('fixture',rows)).size).toBe(3);
+ });
  it('generated CSV fields roundtrip with historical whitespace semantics',()=>{
   fc.assert(fc.property(fc.array(fc.string({unit:fc.constantFrom('a','中',',','"','\n',' '),maxLength:30}),{minLength:3,maxLength:3}),values=>{
    const safe=values.map(v=>'x'+v+'x');

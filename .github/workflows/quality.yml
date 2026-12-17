@@ -56,12 +56,31 @@ jobs:
           node-version: '22.23.5'
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=moderate
+  formal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Check bounded release model
+        run: |
+          curl --fail --location --retry 2 -o "$RUNNER_TEMP/tla2tools.jar" https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+          echo "bee4a54f3ee3d4afc347c3240ec2d9e93b075104  $RUNNER_TEMP/tla2tools.jar" | sha1sum -c -
+          cd formal
+          java -jar "$RUNNER_TEMP/tla2tools.jar" -workers 1 -config Release.cfg Release.tla
+      - name: Check observation count invariant
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          test "$(z3 formal/observations.smt2)" = unsat
   required-quality:
     runs-on: ubuntu-24.04
     if: always()
-    needs: [verification, dependency-audit]
+    needs: [verification, dependency-audit, formal]
     steps:
       - env:
           VERIFY: ${{ needs.verification.result }}
           AUDIT: ${{ needs.dependency-audit.result }}
-        run: test "$VERIFY" = success && test "$AUDIT" = success
+          FORMAL: ${{ needs.formal.result }}
+        run: test "$VERIFY" = success && test "$AUDIT" = success && test "$FORMAL" = success

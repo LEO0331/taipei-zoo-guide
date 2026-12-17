@@ -1,0 +1,16 @@
+{
+  "date": {
+    "year": 2024,
+    "month": 2,
+    "day": 29,
+    "datePrecision": "day"
+  },
+  "invalidDay": {
+    "year": 2023,
+    "month": 2,
+    "day": null,
+    "datePrecision": "month"
+  },
+  "zero": 0,
+  "unknown": null
+}
