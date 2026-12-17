@@ -15,7 +15,7 @@
     "data:fetch:plants": "tsx scripts/fetchZooPlants.ts",
     "data:fetch:biodiversity": "tsx scripts/fetchTaipeiBiodiversitySpeciesSurveyPoints.ts",
     "data:fetch:english-supplements": "tsx scripts/fetchTaipeiZooEnglishSupplements.ts",
-    "convert:data": "tsx scripts/convertZooAnimalData.ts && tsx scripts/convertZooExhibitAreas.ts && tsx scripts/convertZooEvents.ts && tsx scripts/convertZooPlants.ts && tsx scripts/buildZooPlantSummary.ts && tsx scripts/convertTaipeiBiodiversitySpeciesSurveyPoints.ts && tsx scripts/buildTaipeiBiodiversitySpeciesSurveyPointSummary.ts && tsx scripts/convertRiverfrontBirdObservations.ts && tsx scripts/convertRiverfrontReptileObservations.ts && tsx scripts/buildZooGuideSummary.ts",
+    "convert:data": "tsx scripts/convertRelease.ts",
     "data:convert:riverfront-reptiles": "tsx scripts/convertRiverfrontReptileObservations.ts",
     "data:convert:riverfront-birds": "tsx scripts/convertRiverfrontBirdObservations.ts",
     "data:convert:exhibit-areas": "tsx scripts/convertZooExhibitAreas.ts",

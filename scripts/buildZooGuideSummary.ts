@@ -3,7 +3,7 @@ import type { RiverfrontBirdObservation, RiverfrontReptileObservation, TaipeiBio
 import { buildZooGuideSummary } from '../src/utils/zooGuideData';
 import { mergeConversionReport, readJson, writeJson } from './zooGuideCsv';
 
-const OUTPUT_DIR = path.resolve('public/data');
+const OUTPUT_DIR = path.resolve(process.env.ZOO_OUTPUT_DIR ?? 'public/data');
 
 async function main() {
   const animals = await readJson<ZooAnimal[]>(path.join(OUTPUT_DIR, 'zoo-animals.json'), []);
