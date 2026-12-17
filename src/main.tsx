@@ -1,3 +1,4 @@
+import { recordOperation } from './data/operationTrace';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import 'leaflet/dist/leaflet.css';
@@ -19,6 +20,6 @@ ReactDOM.createRoot(root).render(
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register(assetPath('service-worker.js')).catch(() => undefined);
+    navigator.serviceWorker.register(assetPath('service-worker.js')).then(() => recordOperation('offline-registration','ready'), () => recordOperation('offline-registration','unavailable'));
   });
 }

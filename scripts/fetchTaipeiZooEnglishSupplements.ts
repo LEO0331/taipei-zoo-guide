@@ -1,4 +1,6 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile } from 'node:fs/promises';
+import { atomicWrite,boundedOfficialFetch,sha256 } from './sourceAdmission';
+import { decodeCsvBuffer,strictCsv } from '../src/utils/sourceCsv';
 import path from 'node:path';
 
 const resources = [
@@ -7,13 +9,16 @@ const resources = [
 ];
 
 async function main() {
-  for (const resource of resources) {
-    const response = await fetch(resource.url);
-    if (!response.ok) throw new Error(`${resource.name} supplement download failed: ${response.status} ${response.statusText}`);
-    await mkdir(path.dirname(resource.output), { recursive: true });
-    await writeFile(resource.output, Buffer.from(await response.arrayBuffer()));
-    console.log(`Fetched ${resource.name} English supplement`);
+  const parent=path.resolve('data/pending/zoo-english-supplements');await mkdir(parent,{recursive:true});
+  const dir=await mkdtemp(path.join(parent,'candidate-')),metadata=[];
+  for(const resource of resources){
+    const headers=Object.keys(strictCsv(decodeCsvBuffer(await readFile(resource.output)).text)[0]);
+    const bytes=await boundedOfficialFetch(resource.url),decoded=decodeCsvBuffer(bytes),rows=strictCsv(decoded.text,headers);
+    const file=resource.name+'.csv';await atomicWrite(path.join(dir,file),bytes);
+    metadata.push({file,source:resource.url,sha256:sha256(bytes),bytes:bytes.length,rows:rows.length,encoding:decoded.encoding});
   }
+  await atomicWrite(path.join(dir,'source-metadata.json'),JSON.stringify({resources:metadata,downloadedAt:new Date().toISOString()},null,2)+'\n');
+  console.log('Staged supplement candidate: '+dir+'; retained sources unchanged.');
 }
 
 main().catch((error) => {

@@ -78,3 +78,14 @@
 - The map uses the canonical OpenStreetMap tile endpoint and starts displaying tiles while the default datasets load. The production-preview test held the plant response and verified that tiles rendered first on desktop and mobile. Live tile latency was outside that measurement. Verification passed with 40 unit tests, 16 E2E checks, both build variants, and zero npm advisories.
 
 No active task remains. The next session can restart from `./init.sh` with a Node version that satisfies Vite.
+
+## 2026-12-17 Engineering readiness (draft PR #8)
+- Baseline 3e3e8222 (semver update already present); original audit baseline 40 regression tests/16 E2E. Dedicated branch only; no merge/deployment/source refresh.
+- 201310a: typed repository, loading state and generic aggregation. 8ebd06a: CI gate, main-only retained deployment, privacy allowlist and hash-bound cache; first run exposed ws advisory and TS project-reference issues.
+- abe3b19: complete staged conversion and atomic file writes, source admission, observation contracts. e47f2fa: corrected TS include; resolver found outdated minimatch dependency in initial parser version. e936407: moved parser to audit-recommended 8.76.0; resolver passed.
+- 865e4ce: split features into lazy modules. b86d797: committed CI-resolved audited lock; quality run 49954818644 passed 43 tests/16 E2E/audit zero, 28 modules/91 edges.
+- b54b85e: generated schemas, lint/format, property/differential/mutation/codemod and local diagnostics. One property callback corrected in 3ed94cb, which also stages every refresh, adds stable content identities, corrects retained riverfront date scope, checks release reproduction. Run 49955566489 passed.
+- 6276550: year partitions and worker parsing; run 49955879698 passed (49 tests, 16 E2E, 3 targeted mutants, 33 modules/100 edges, 427618 bytes JS, 1216806 required offline bytes, nine partitions, max 17497007 bytes). Full legacy dataset still accessible.
+- 8d6d9fa: VM fault simulation, formal model, synthetic data golden and expanded browser checks. Run 49956097685: 52 tests, 3 mutants, formal (349 distinct TLC states, SMT unsat) passed; browser build blocked by Playwright reducedMotion fixture option. 422f4ad fixes option and pins 21 retained source identities. Final-head CI and reviewed visual PNGs pending.
+
+- 422f4ad run 49956383873: source admission verified 21 retained files, 52 tests, 3 targeted mutations, build/reproduction and formal passed. Browser 22 passed, 2 failed only because golden PNGs were intentionally absent; both PNGs visually reviewed, exact retry bytes matched, then committed. Removed golden bootstrap; require exact comparison. Final head still requires CI.

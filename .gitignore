@@ -16,3 +16,8 @@ vite.config.d.ts
 vitest.config.js
 vitest.config.d.ts
 .omx
+
+/data/pending/
+/public/.data-candidate-*/
+
+/src/data/generatedSchemas.ts

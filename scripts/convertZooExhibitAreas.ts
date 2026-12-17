@@ -6,7 +6,7 @@ import { mergeDisplayAreaEnglishSupplement } from '../src/utils/zooSourceSupplem
 import { mergeConversionReport, readCsvDirectory, readJson, writeJson } from './zooGuideCsv';
 
 const INPUT_DIR = path.resolve('data/raw/zoo-exhibit-areas');
-const OUTPUT_DIR = path.resolve('public/data');
+const OUTPUT_DIR = path.resolve(process.env.ZOO_OUTPUT_DIR ?? 'public/data');
 
 async function main() {
   const supplementFile = path.join(INPUT_DIR, 'english-supplement.csv');

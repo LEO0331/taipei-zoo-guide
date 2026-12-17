@@ -1,18 +1,20 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { sourceIdentities,sha256 } from './sourceAdmission';
 import { TaipeiBiodiversitySpeciesSurveyPointRecord } from '../src/models';
 import { decodeCsvBuffer, normalizeBiodiversitySurveyPointRow, parseCsv } from '../src/utils/zooGuideData';
 import { mergeConversionReport, writeJson } from './zooGuideCsv';
 
 const INPUT_DIR = path.resolve('data/raw/taipei-biodiversity-species-survey-points');
-const OUTPUT_DIR = path.resolve('public/data');
+const OUTPUT_DIR = path.resolve(process.env.ZOO_OUTPUT_DIR ?? 'public/data');
 
 function resourceNameFromFile(file: string) {
   return file.replace(/^\d{4}-/, '').replace(/\.csv$/i, '');
 }
 
 async function main() {
-  const files = (await readdir(INPUT_DIR).catch(() => [])).filter((file) => file.toLocaleLowerCase().endsWith('.csv')).sort();
+  const files = (await readdir(INPUT_DIR)).filter((file) => file.toLocaleLowerCase().endsWith('.csv')).sort();
+  if(!files.length)throw Error('Missing biodiversity sources');
   const records: TaipeiBiodiversitySpeciesSurveyPointRecord[] = [];
   const sources = [];
   for (const file of files) {
@@ -21,17 +23,18 @@ async function main() {
     const rows = parseCsv(decoded.text);
     const resourceName = resourceNameFromFile(file);
     const resourceYear = Number(file.match(/^\d{4}/)?.[0]);
+    const identities=sourceIdentities(resourceName,rows);
     records.push(
       ...rows.map((row, rowIndex) =>
-        normalizeBiodiversitySurveyPointRow(row, {
+        ({...normalizeBiodiversitySurveyPointRow(row, {
           rowIndex,
           resourceName,
           ...(Number.isFinite(resourceYear) ? { resourceYear } : {}),
           sourceFileName: file,
-        }),
+        }),sourceIdentity:identities[rowIndex]}),
       ),
     );
-    sources.push({ file, fileSize: bytes.byteLength, encoding: decoded.encoding, rows: rows.length, resourceName, resourceYear });
+    sources.push({ file, sha256:sha256(bytes),fileSize: bytes.byteLength, encoding: decoded.encoding, rows: rows.length, resourceName, resourceYear });
   }
   await writeJson(path.join(OUTPUT_DIR, 'taipei-biodiversity-species-survey-points.json'), records);
   await mergeConversionReport(OUTPUT_DIR, 'taipeiBiodiversitySpeciesSurveyPoints', {

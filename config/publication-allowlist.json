@@ -1,0 +1,23 @@
+{
+  "allowed": [
+    "conversion-report.json",
+    "riverfront-bird-observations/metadata.json",
+    "riverfront-bird-observations/observations.geojson",
+    "riverfront-bird-observations/observations.json",
+    "riverfront-reptile-observations/metadata.json",
+    "riverfront-reptile-observations/observations.geojson",
+    "riverfront-reptile-observations/observations.json",
+    "taipei-biodiversity-species-survey-point-latest.json",
+    "taipei-biodiversity-species-survey-point-summary.json",
+    "taipei-biodiversity-species-survey-points.json",
+    "zoo-animal-summary.json",
+    "zoo-animals.json",
+    "zoo-events.json",
+    "zoo-exhibit-areas.json",
+    "zoo-guide-summary.json",
+    "zoo-plant-species.json",
+    "zoo-plant-summary.json",
+    "zoo-plants.json"
+  ],
+  "review": "Retained existing educational datasets only; no expansion of wildlife-location precision or media rights. Surveyor identifiers and full reptile source rows are omitted from deployable observations. Retained raw files and Git history remain public; owner wildlife sensitivity/license review required."
+}

@@ -1,82 +1,38 @@
-import { mkdir, readdir, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp } from 'node:fs/promises';
 import path from 'node:path';
+import { atomicWrite,boundedOfficialFetch,sha256,validatePage } from './sourceAdmission';
 
-const RESOURCE_ID = process.env.RESOURCE_ID ?? '6afa114d-38a2-4e3c-9cfd-29d3bd26b65b';
-const API_BASE = process.env.TAIPEI_OPEN_DATA_API ?? 'https://data.taipei/api/v1/dataset';
-const PAGE_LIMIT = Number(process.env.PAGE_LIMIT ?? 1000);
-const OUTPUT_DIR = path.resolve('data/raw/zoo-animals');
-
-if (!Number.isInteger(PAGE_LIMIT) || PAGE_LIMIT < 1) {
-  throw new Error('PAGE_LIMIT must be a positive integer');
-}
-
-type ApiPayload = {
-  result?: {
-    count?: number;
-    limit?: number;
-    offset?: number;
-    results?: unknown[];
-  };
-};
-
-function buildUrl(offset: number): string {
-  const url = new URL(`${API_BASE}/${RESOURCE_ID}`);
-  url.searchParams.set('scope', 'resourceAquire');
-  url.searchParams.set('limit', String(PAGE_LIMIT));
-  url.searchParams.set('offset', String(offset));
-  return url.toString();
-}
-
-async function fetchPage(offset: number): Promise<ApiPayload> {
-  const response = await fetch(buildUrl(offset));
-  if (!response.ok) throw new Error(`Taipei Open Data request failed: ${response.status} ${response.statusText}`);
-  return (await response.json()) as ApiPayload;
-}
-
-async function main() {
-  await mkdir(OUTPUT_DIR, { recursive: true });
-  const existingFiles = await readdir(OUTPUT_DIR).catch(() => []);
-  await Promise.all(
-    existingFiles
-      .filter((file) => /^page-\d+\.json$/.test(file))
-      .map((file) => unlink(path.join(OUTPUT_DIR, file))),
-  );
-  const pages: Array<{ file: string; count: number; offset: number }> = [];
-  let offset = 0;
-  let total = 0;
-
-  while (true) {
-    const payload = await fetchPage(offset);
-    const results = payload.result?.results ?? [];
-    const file = `page-${String(offset).padStart(5, '0')}.json`;
-    await writeFile(path.join(OUTPUT_DIR, file), `${JSON.stringify(payload, null, 2)}\n`);
-    pages.push({ file, count: results.length, offset });
-    total += results.length;
-
-    const count = payload.result?.count;
-    const nextOffset = offset + (payload.result?.limit ?? PAGE_LIMIT);
-    if (results.length === 0 || (typeof count === 'number' && nextOffset >= count)) break;
-    offset = nextOffset;
+const resourceId=process.env.RESOURCE_ID??'6afa114d-38a2-4e3c-9cfd-29d3bd26b65b';
+const apiBase=process.env.TAIPEI_OPEN_DATA_API??'https://data.taipei/api/v1/dataset';
+const limit=Number(process.env.PAGE_LIMIT??1000);
+if(!Number.isSafeInteger(limit)||limit<1||limit>1000)throw Error('Invalid PAGE_LIMIT');
+async function main(){
+  const parent=path.resolve('data/pending/zoo-animals');
+  await mkdir(parent,{recursive:true});
+  const dir=await mkdtemp(path.join(parent,'candidate-'));
+  const pages:Array<{file:string;count:number;offset:number;sha256:string;bytes:number}>=[];
+  let offset=0,total=0,expected:number|undefined;
+  for(let iteration=0;iteration<200;iteration++){
+    const url=new URL(apiBase+'/'+encodeURIComponent(resourceId));
+    url.searchParams.set('scope','resourceAquire');url.searchParams.set('limit',String(limit));url.searchParams.set('offset',String(offset));
+    const bytes=await boundedOfficialFetch(url.href);
+    const page=validatePage(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),offset,limit);
+    const r=page.result;
+    if(expected!==undefined&&expected!==r.count)throw Error('Source count changed during pagination');
+    expected=r.count;
+    const file='page-'+String(offset).padStart(5,'0')+'.json';
+    await atomicWrite(path.join(dir,file),bytes);
+    pages.push({file,count:r.results.length,offset,sha256:sha256(bytes),bytes:bytes.length});
+    total+=r.results.length;
+    if(total===expected){
+      if(!total)throw Error('Empty candidate requires explicit source review');
+      await atomicWrite(path.join(dir,'resource-index.json'),JSON.stringify({resourceId,apiBase,fetchedAt:new Date().toISOString(),total,pages},null,2)+'\n');
+      console.log('Staged complete animal candidate ('+total+' records): '+dir+'; retained sources unchanged.');
+      return;
+    }
+    if(r.results.length!==r.limit)throw Error('Unexpected short page before end of source');
+    offset+=r.limit;
   }
-
-  await writeFile(
-    path.join(OUTPUT_DIR, 'resource-index.json'),
-    `${JSON.stringify(
-      {
-        resourceId: RESOURCE_ID,
-        apiBase: API_BASE,
-        fetchedAt: new Date().toISOString(),
-        total,
-        pages,
-      },
-      null,
-      2,
-    )}\n`,
-  );
-  console.log(`Fetched ${total} records into ${OUTPUT_DIR}`);
+  throw Error('Pagination limit exceeded');
 }
-
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+main().catch(error=>{console.error(error);process.exitCode=1;});

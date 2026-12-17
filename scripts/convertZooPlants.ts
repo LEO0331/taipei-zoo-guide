@@ -4,7 +4,7 @@ import { matchPlantToExhibitAreas, normalizePlantRow } from '../src/utils/zooGui
 import { mergeConversionReport, readCsvDirectory, readJson, writeJson } from './zooGuideCsv';
 
 const INPUT_DIR = path.resolve('data/raw/zoo-plants');
-const OUTPUT_DIR = path.resolve('public/data');
+const OUTPUT_DIR = path.resolve(process.env.ZOO_OUTPUT_DIR ?? 'public/data');
 
 async function main() {
   const { rows, sources } = await readCsvDirectory(INPUT_DIR);

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "base": "3e3e8222de5e92d6ff5ae99049db7d250314e966",
+  "review": "Retained source bytes at the branch baseline. Source edition updates require deliberate review and a matching manifest change.",
+  "blobs": {
+    "data/raw/riverfront-bird-observations.csv": "71f6f361455cca5c0d1c8e9ccfacaadd563d8883",
+    "data/raw/riverfront-reptile-observations.csv": "09a45cf1755999715ddb5497e0e0475b7c015424",
+    "data/raw/taipei-biodiversity-species-survey-points/2017-2017生物多樣性指標調查物種點位資料.csv": "255c054764119c3f8915f6fed02a4a133db6ad8c",
+    "data/raw/taipei-biodiversity-species-survey-points/2018-2018生物多樣性指標調查物種點位資料.csv": "a1d3f4285e0cca0d53106f4fb980a8a05ea14240",
+    "data/raw/taipei-biodiversity-species-survey-points/2019-2019生物多樣性指標調查物種點位資料.csv": "f01ac91284dba888ce8e2e88fd768d88072a7d09",
+    "data/raw/taipei-biodiversity-species-survey-points/2020-2020生物多樣性指標調查物種點位資料.csv": "f5d5382f76b4598b1ff963247acdcc2eeffa0274",
+    "data/raw/taipei-biodiversity-species-survey-points/2021-2021生物多樣性指標調查物種點位資料.csv": "841304a5f84babe7cdf3aaf7de880e5aec2f78f4",
+    "data/raw/taipei-biodiversity-species-survey-points/2022-2022生物多樣性指標調查物種點位資料.csv": "1d333ae1819e7d4c8f8a4a07d556e01ec9909359",
+    "data/raw/taipei-biodiversity-species-survey-points/2023-2023生物多樣性指標調查物種點位資料.csv": "6e8d0a4b5c39bf9ac19620c80f22373ba7f2f800",
+    "data/raw/taipei-biodiversity-species-survey-points/2024-2024生物多樣性指標調查物種點位資料.csv": "7d0cd3c3b8c524e2be74be9908bd5e8faadbd9c7",
+    "data/raw/taipei-biodiversity-species-survey-points/source-metadata.json": "6eebbcea6ef6598ddf66252f4fc629e219080c15",
+    "data/raw/zoo-animals/english-supplement.csv": "462f4c78556bbdf45e10ebceee3adb27bbab199b",
+    "data/raw/zoo-animals/page-00000.json": "2fcf6fbfb8acfe7383430040260a22a9f22cfaab",
+    "data/raw/zoo-animals/resource-index.json": "e4dfded1ab4df3c5f0bf306d40dfa3ef99ff03de",
+    "data/raw/zoo-events/source-metadata.json": "45fa223e3add0f57b6a1d03c8d8acd770afd06bb",
+    "data/raw/zoo-events/行事曆 1150520.csv": "87738759d0efa8e8d79415fb50622144664de5a9",
+    "data/raw/zoo-exhibit-areas/english-supplement.csv": "a6a28b6f267534d5e4645f11d17435c9c1a9b332",
+    "data/raw/zoo-exhibit-areas/source-metadata.json": "48f5159ef480db538edea35775c2831b5431d57d",
+    "data/raw/zoo-exhibit-areas/館區介紹1227_0325c改格式.csv": "ce7044f55a00623a8f8714c9f4495f21ef7727a8",
+    "data/raw/zoo-plants/source-metadata.json": "486c7332074c5c5422b45e2f8dc2543a3456c297",
+    "data/raw/zoo-plants/植物資料1150617b.csv": "3ec02fc28be63d340abcc990bfd5c8ede3401186"
+  }
+}

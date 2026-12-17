@@ -1,85 +1,41 @@
 name: Deploy to GitHub Pages
-
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
   group: pages
   cancel-in-progress: false
-
+env:
+  TZ: UTC
+  SOURCE_DATE_EPOCH: '1797465600'
 jobs:
+  quality:
+    uses: ./.github/workflows/quality.yml
   build:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: read
+    if: github.ref == 'refs/heads/main'
+    needs: quality
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
-          node-version: 22
+          node-version: '22.23.5'
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Fetch Taipei Zoo data
-        run: npm run fetch:data
-
-      - name: Convert Taipei Zoo data
-        run: npm run convert:data
-
-      - name: Run tests
-        run: npm test
-
-      - name: Build standard site
-        run: npm run build
-
-      - name: Build GitHub Pages site
-        run: npm run build
-        env:
-          GITHUB_PAGES: 'true'
-
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Run browser E2E tests
-        run: npm run test:e2e
-
-      - name: Upload Playwright failure artifacts
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-artifacts
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: ignore
-
-      - name: Rebuild GitHub Pages artifact
-        run: npm run build
-        env:
-          GITHUB_PAGES: 'true'
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - run: npm ci --ignore-scripts
+      - run: npm run convert:data
+      - run: GITHUB_PAGES=true npm run build
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: dist
-
   deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       pages: write
@@ -87,9 +43,6 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
     steps:
-      - name: Deploy to GitHub Pages
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
         id: deployment
-        uses: actions/deploy-pages@v4

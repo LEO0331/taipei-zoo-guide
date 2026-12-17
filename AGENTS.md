@@ -47,12 +47,11 @@ Live data refresh verification:
 
 ```bash
 npm run fetch:data
-npm run convert:data
-npm test
-npm run build
+# Review pending candidate; promote only in an explicitly authorized source PR.
+# After promotion, verify retained manifest and run conversion/tests/build.
 ```
 
-Run the live refresh path when source data freshness is part of the task or before release/deployment if network is available.
+Live refresh commands stage candidates only. Never refresh or promote sources automatically during releases. See docs/engineering-readiness.md.
 
 ## Definition of Done
 
@@ -67,3 +66,10 @@ A feature is done only when:
 ## Escalation
 
 Ask the user only for genuinely branching choices, destructive actions, new dependencies, or changes that would contradict the product constraints above.
+
+## Engineering assurance
+- Read docs/engineering-readiness.md and engineeringBacklog in feature_list.json. Do not mark an item complete without final-head evidence.
+- Maintain unavailable vs empty vs valid states. Preserve source-defined unknowns and historical survey limitations. Never convert historical locations into live sighting predictions or expose additional location precision.
+- All new data paths and multimedia need explicit privacy/license review; do not re-host external media. Keep local diagnostics free of source identifiers, URLs, species/location and user data.
+- `npm run generate:schemas` derives runtime schemas from models. `npm run convert:data` checks retained sources and stages complete conversion. `npm run lint`, `npm test`, `npm run test:mutation`, `npm run build`, `npm run check:architecture`, `npm run check:budgets`, `npm run test:e2e`, and CI formal checks are required. Review golden changes, do not regenerate merely to pass CI.
+- Do not merge, deploy, update branch protection, promote sources or broaden public data without explicit authorization.

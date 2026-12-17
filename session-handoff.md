@@ -67,3 +67,6 @@
 ## Restart
 
 Run `PATH=/Users/Leo/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin:$PATH ./init.sh`.
+
+## Engineering assurance PR #8
+Branch engineering/zoo-guide-readiness, draft only. See docs/engineering-readiness.md, feature_list.json engineeringBacklog and progress.md. Latest green full gate was 6276550 (49 tests, 16 browser, audit zero, byte-for-byte release reproduction); later 8d6d9fa passed 52 tests, 3 mutants and formal, but Playwright typecheck failed; 422f4ad corrected it and added retained source pins. Verify latest CI and reviewed golden comparisons. All 24 items have increments; not all acceptance criteria complete. Keep branch draft; no merge/deploy, raw source promotion, or settings change. User location is never logged or transmitted by diagnostics. Preserve official-source media restrictions and historical ecological limitations.

@@ -1,17 +1,18 @@
 import path from 'node:path';
+import { conversionTime } from './sourceAdmission';
 import type { ZooAnimal, ZooEvent, ZooExhibitArea } from '../src/models';
 import { matchEventToAnimals, matchEventToExhibitArea, normalizeZooEventRow } from '../src/utils/zooGuideData';
 import { mergeConversionReport, readCsvDirectory, readJson, writeJson } from './zooGuideCsv';
 
 const INPUT_DIR = path.resolve('data/raw/zoo-events');
-const OUTPUT_DIR = path.resolve('public/data');
+const OUTPUT_DIR = path.resolve(process.env.ZOO_OUTPUT_DIR ?? 'public/data');
 
 async function main() {
   const { rows, sources } = await readCsvDirectory(INPUT_DIR);
   const animals = await readJson<ZooAnimal[]>(path.join(OUTPUT_DIR, 'zoo-animals.json'), []);
   const exhibitAreas = await readJson<ZooExhibitArea[]>(path.join(OUTPUT_DIR, 'zoo-exhibit-areas.json'), []);
   const events: ZooEvent[] = rows.map((row, index) => {
-    const event = normalizeZooEventRow(row, index);
+    const event = normalizeZooEventRow(row, index,conversionTime());
     const matchedExhibitAreaId = matchEventToExhibitArea(event.locationName, event.keywords, exhibitAreas);
     const matchedAnimalIds = matchEventToAnimals(event.title, event.keywords, event.locationName, animals);
     return {

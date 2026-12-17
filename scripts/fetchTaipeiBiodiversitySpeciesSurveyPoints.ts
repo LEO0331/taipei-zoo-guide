@@ -1,61 +1,23 @@
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import {mkdir,mkdtemp,readFile} from 'node:fs/promises';
 import path from 'node:path';
-import {
-  biodiversityResourceUrl,
-  TAIPEI_BIODIVERSITY_DATASET_PAGE,
-  TAIPEI_BIODIVERSITY_RESOURCES,
-} from './biodiversityResources';
-
-const OUTPUT_DIR = path.resolve('data/raw/taipei-biodiversity-species-survey-points');
-
-function fileSafe(value: string) {
-  return value.replace(/[\\/:*?"<>|]/g, '-').trim();
+import {biodiversityResourceUrl,TAIPEI_BIODIVERSITY_DATASET_PAGE,TAIPEI_BIODIVERSITY_RESOURCES} from './biodiversityResources';
+import {atomicWrite,boundedOfficialFetch,sha256} from './sourceAdmission';
+import {decodeCsvBuffer,strictCsv} from '../src/utils/sourceCsv';
+const retained=path.resolve('data/raw/taipei-biodiversity-species-survey-points');
+async function main(){
+ const parent=path.resolve('data/pending/taipei-biodiversity-species-survey-points');
+ await mkdir(parent,{recursive:true});
+ const dir=await mkdtemp(path.join(parent,'candidate-')),resources=[];
+ for(const [name,rid,encoding] of TAIPEI_BIODIVERSITY_RESOURCES){
+  const year=name.match(/\d{4}/)?.[0];if(!year)throw Error('Missing resource year');
+  const file=year+'-'+name.replace(/[\\/:*?"<>|]/g,'-').trim()+'.csv',url=biodiversityResourceUrl(rid);
+  const prior=decodeCsvBuffer(await readFile(path.join(retained,file))).text;
+  const headers=Object.keys(strictCsv(prior)[0]);
+  const bytes=await boundedOfficialFetch(url),decoded=decodeCsvBuffer(bytes),rows=strictCsv(decoded.text,headers);
+  await atomicWrite(path.join(dir,file),bytes);
+  resources.push({resourceName:name,resourceYear:Number(year),rid,url,file,fileSize:bytes.length,sha256:sha256(bytes),declaredEncoding:encoding,rows:rows.length});
+ }
+ await atomicWrite(path.join(dir,'source-metadata.json'),JSON.stringify({datasetPage:TAIPEI_BIODIVERSITY_DATASET_PAGE,sourceAgencyOfficial:'產業局動保處',downloadedAt:new Date().toISOString(),resources,notes:'Candidate only; historical surveys, not real-time wildlife locations.'},null,2)+'\n');
+ console.log('Staged complete biodiversity candidate: '+dir+'; retained source unchanged.');
 }
-
-async function main() {
-  await mkdir(OUTPUT_DIR, { recursive: true });
-  const force = process.argv.includes('--force');
-  const resources = [];
-  const warnings = [];
-  for (const [name, rid, encoding] of TAIPEI_BIODIVERSITY_RESOURCES) {
-    const year = name.match(/\d{4}/)?.[0] ?? 'unknown';
-    const file = `${year}-${fileSafe(name)}.csv`;
-    const output = path.join(OUTPUT_DIR, file);
-    const exists = await stat(output).then(() => true).catch(() => false);
-    const url = biodiversityResourceUrl(rid);
-    if (!exists || force) {
-      try {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-        await writeFile(output, Buffer.from(await response.arrayBuffer()));
-      } catch (error) {
-        warnings.push({ resourceName: name, url, warning: error instanceof Error ? error.message : String(error) });
-        continue;
-      }
-    }
-    const bytes = await readFile(output);
-    resources.push({ resourceName: name, resourceYear: Number(year), rid, url, file, fileSize: bytes.byteLength, declaredEncoding: encoding });
-  }
-  await writeFile(
-    path.join(OUTPUT_DIR, 'source-metadata.json'),
-    `${JSON.stringify(
-      {
-        datasetPage: TAIPEI_BIODIVERSITY_DATASET_PAGE,
-        sourceAgencyOfficial: '產業局動保處',
-        downloadedAt: new Date().toISOString(),
-        resources,
-        warnings,
-        notes: 'Annual CSV resources are raw biodiversity indicator species survey point data, not real-time wildlife locations.',
-      },
-      null,
-      2,
-    )}\n`,
-  );
-  console.log(`Prepared ${resources.length} biodiversity CSV resources`);
-  if (warnings.length) console.warn(`Warnings: ${warnings.length}`);
-}
-
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+main().catch(error=>{console.error(error);process.exitCode=1;});

@@ -128,51 +128,7 @@ function plantCoordinateStatus(longitude: ReturnType<typeof parsePlantCoordinate
   return coordinateStatus(longitude.value, latitude.value);
 }
 
-export function decodeCsvBuffer(bytes: Uint8Array): { text: string; encoding: 'utf-8-sig' | 'utf-8' | 'big5' } {
-  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
-    return { text: new TextDecoder('utf-8').decode(bytes.subarray(3)), encoding: 'utf-8-sig' };
-  }
-  try {
-    return { text: new TextDecoder('utf-8', { fatal: true }).decode(bytes), encoding: 'utf-8' };
-  } catch {
-    return { text: new TextDecoder('big5').decode(bytes), encoding: 'big5' };
-  }
-}
-
-export function parseCsv(text: string): Record<string, string>[] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = '';
-  let quoted = false;
-  for (let index = 0; index < text.length; index += 1) {
-    const char = text[index];
-    const next = text[index + 1];
-    if (char === '"' && quoted && next === '"') {
-      cell += '"';
-      index += 1;
-    } else if (char === '"') {
-      quoted = !quoted;
-    } else if (char === ',' && !quoted) {
-      row.push(cell);
-      cell = '';
-    } else if ((char === '\n' || char === '\r') && !quoted) {
-      if (char === '\r' && next === '\n') index += 1;
-      row.push(cell);
-      if (row.some((value) => value.trim())) rows.push(row);
-      row = [];
-      cell = '';
-    } else {
-      cell += char;
-    }
-  }
-  row.push(cell);
-  if (row.some((value) => value.trim())) rows.push(row);
-  const [rawHeaders = [], ...body] = rows;
-  const headers = rawHeaders.map((header) => header.replace(/^\uFEFF/, '').trim());
-  return body.map((values) =>
-    Object.fromEntries(headers.map((header, index) => [header, values[index]?.trim() ?? ''])),
-  );
-}
+export { decodeCsvBuffer, parseCsv } from './sourceCsv';
 
 export function parseZooDate(raw: string | undefined): string | undefined {
   const value = raw?.trim();
@@ -319,7 +275,7 @@ function taipeiDate(now: Date): string {
 
 export function getZooEventStatus(event: Pick<ZooEvent, 'eventCategoryRaw' | 'startDate' | 'endDate'>, now = new Date()): ZooEventStatus {
   if (event.eventCategoryRaw?.includes('暫停')) return 'cancelled_or_paused';
-  if (!event.startDate || !event.endDate) return 'unknown';
+  if (!event.startDate || !event.endDate || event.startDate > event.endDate) return 'unknown';
   const today = taipeiDate(now);
   if (today < event.startDate) return 'upcoming';
   if (today > event.endDate) return 'past';
@@ -622,7 +578,8 @@ function observationCountBucket(value: number | undefined): string | undefined {
 }
 
 function parseObservationCount(raw: unknown) {
-  const parsed = parseNumericValue(raw);
+  const text = cleanText(raw);
+  const parsed = text && /^\d+(?:,\d{3})*(?:\.\d+)?$/.test(text) ? parseNumericValue(text) : {raw:text,value:undefined,warning:text?'Non-exact observation count':undefined};
   return {
     ...(parsed.raw ? { observationCountRaw: parsed.raw } : {}),
     ...(parsed.value !== undefined ? { observationCount: parsed.value } : {}),
@@ -806,13 +763,13 @@ function uniquePlantCount(records: ZooPlantRecord[]) {
   return new Set(records.map(getPlantSpeciesKey)).size;
 }
 
-function plantRowsBy<T extends string>(
-  plants: ZooPlantRecord[],
-  values: (plant: ZooPlantRecord) => T[],
-): Array<[T, ZooPlantRecord[]]> {
-  const groups = new Map<T, ZooPlantRecord[]>();
+function plantRowsBy<R, T extends string>(
+  plants: R[],
+  values: (plant: R) => T[],
+): Array<[T, R[]]> {
+  const groups = new Map<T, R[]>();
   for (const plant of plants) {
-    for (const value of values(plant)) groups.set(value, [...(groups.get(value) ?? []), plant]);
+    for (const value of values(plant)) { const group = groups.get(value); if (group) group.push(plant); else groups.set(value, [plant]); }
   }
   return [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'zh-Hant'));
 }
@@ -892,16 +849,16 @@ export function buildTaipeiBiodiversitySpeciesSurveyPointSummary(
 ): TaipeiBiodiversitySpeciesSurveyPointSummary {
   const dates = records.map((record) => record.surveyDate).filter((date): date is string => Boolean(date)).sort();
   const years = records.map((record) => record.surveyYear).filter((year): year is number => year !== undefined).sort((a, b) => a - b);
-  const byYear = plantRowsBy(records as unknown as ZooPlantRecord[], (record) => {
-    const surveyRecord = record as unknown as TaipeiBiodiversitySpeciesSurveyPointRecord;
+  const byYear = plantRowsBy(records, (record) => {
+    const surveyRecord = record;
     return surveyRecord.surveyYear ? [String(surveyRecord.surveyYear)] : [];
-  }) as unknown as Array<[string, TaipeiBiodiversitySpeciesSurveyPointRecord[]]>;
-  const byClass = plantRowsBy(records as unknown as ZooPlantRecord[], (record) => [(record as unknown as TaipeiBiodiversitySpeciesSurveyPointRecord).speciesClassGroup]) as unknown as Array<[BiodiversitySpeciesClassGroup, TaipeiBiodiversitySpeciesSurveyPointRecord[]]>;
-  const byMethod = plantRowsBy(records as unknown as ZooPlantRecord[], (record) => [(record as unknown as TaipeiBiodiversitySpeciesSurveyPointRecord).surveyMethodCategory]) as unknown as Array<[BiodiversitySurveyMethodCategory, TaipeiBiodiversitySpeciesSurveyPointRecord[]]>;
-  const bySpecies = plantRowsBy(records as unknown as ZooPlantRecord[], (record) => {
-    const surveyRecord = record as unknown as TaipeiBiodiversitySpeciesSurveyPointRecord;
+  });
+  const byClass = plantRowsBy(records, (record) => [(record).speciesClassGroup]);
+  const byMethod = plantRowsBy(records, (record) => [(record).surveyMethodCategory]);
+  const bySpecies = plantRowsBy(records, (record) => {
+    const surveyRecord = record;
     return surveyRecord.speciesName ? [surveyRecord.speciesName] : [];
-  }) as unknown as Array<[string, TaipeiBiodiversitySpeciesSurveyPointRecord[]]>;
+  });
   const speciesRows = bySpecies.map(([speciesName, rows]) => ({
     speciesName,
     speciesClassGroup: rows[0].speciesClassGroup,
