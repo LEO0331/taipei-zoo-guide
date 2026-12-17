@@ -33,3 +33,9 @@ export function validatePage(value:unknown,offset:number,maxLimit:number):Page {
   if(offset>r.count||offset+r.results.length>r.count||(!r.results.length&&offset<r.count))throw Error('Inconsistent official API count');
   return root as Page;
 }
+
+/** Stable content identity plus duplicate occurrence; retained UI IDs remain backward-compatible. */
+export function sourceIdentities<T extends Record<string,unknown>>(source:string,rows:readonly T[]):string[]{
+ const occurrences=new Map<string,number>();
+ return rows.map(row=>{const canonical=JSON.stringify(Object.keys(row).sort().map(key=>[key,row[key]]));const hash=sha256(JSON.stringify([source,canonical]));const occurrence=(occurrences.get(hash)??0)+1;occurrences.set(hash,occurrence);return hash+'-'+occurrence;});
+}

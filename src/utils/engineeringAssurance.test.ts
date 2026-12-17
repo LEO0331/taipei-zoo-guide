@@ -33,7 +33,7 @@ describe('engineering assurance',()=>{
   expect(observationQuantity('<5')).toBeNull();
   expect(parseZooDate('2024-02-29')).toBe('2024-02-29');
   expect(parseZooDate('2023-02-29')).toBeUndefined();
-  fc.assert(fc.property(fc.integer({min:-1000,max:-1}),n=>expect(observationQuantity(String(n))).toBeNull()),{seed:42});
+  fc.assert(fc.property(fc.integer({min:-1000,max:-1}),n=>{expect(observationQuantity(String(n))).toBeNull();}),{seed:42});
  });
  it('differential coordinate conversion against independent PROJ4 implementation',()=>{
   const tm2='+proj=tmerc +lat_0=0 +lon_0=121 +k=0.9999 +x_0=250000 +y_0=0 +ellps=GRS80 +units=m +no_defs';

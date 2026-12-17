@@ -34,6 +34,12 @@ jobs:
       - run: npm run build
       - run: npm run check:architecture
       - run: npm run check:budgets
+      - name: Reproduce retained-source release bytes
+        run: |
+          cp dist/release-manifest.json "$RUNNER_TEMP/release-manifest.json"
+          npm run convert:data
+          npm run build
+          cmp "$RUNNER_TEMP/release-manifest.json" dist/release-manifest.json
       - run: npx --no-install playwright install --with-deps chromium
       - run: npx --no-install playwright test
       - run: GITHUB_PAGES=true npm run build

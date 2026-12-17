@@ -1,4 +1,5 @@
 type SourceRow = Record<string, unknown>;
+function uniqueIndex(rows:SourceRow[],keyOf:(row:SourceRow)=>string){const result=new Map<string,SourceRow>();const ambiguous=new Set<string>();for(const row of rows){const k=keyOf(row);if(!k||ambiguous.has(k))continue;if(result.has(k)){result.delete(k);ambiguous.add(k);}else result.set(k,row);}return {result,ambiguous};}
 
 const clean = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 const key = (value: unknown) => clean(value).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
@@ -13,14 +14,10 @@ function distanceMeters(leftLongitude: number, leftLatitude: number, rightLongit
 }
 
 export function mergeAnimalEnglishSupplement(baseRows: SourceRow[], supplementRows: SourceRow[]) {
-  const byCode = new Map<string, SourceRow>();
-  const byEnglish = new Map<string, SourceRow>();
-  const byScientific = new Map<string, SourceRow>();
-  for (const row of baseRows) {
-    if (clean(row.a_code)) byCode.set(clean(row.a_code), row);
-    if (key(row.a_name_en)) byEnglish.set(key(row.a_name_en), row);
-    if (key(row.a_name_latin)) byScientific.set(key(row.a_name_latin), row);
-  }
+  const codeIndex=uniqueIndex(baseRows,row=>clean(row.a_code));
+  const englishIndex=uniqueIndex(baseRows,row=>key(row.a_name_en));
+  const scientificIndex=uniqueIndex(baseRows,row=>key(row.a_name_latin));
+  const byCode=codeIndex.result,byEnglish=englishIndex.result,byScientific=scientificIndex.result;
   const merged = new Map(baseRows.map((row) => [row, { ...row }]));
   const unmatched: string[] = [];
   const coordinateReview: Array<{ code: string; distanceMeters: number }> = [];
@@ -29,7 +26,9 @@ export function mergeAnimalEnglishSupplement(baseRows: SourceRow[], supplementRo
 
   for (const supplement of supplementRows) {
     const code = clean(supplement.A_Code);
-    const base = byCode.get(code) ?? byEnglish.get(key(supplement.A_Name)) ?? byScientific.get(key(supplement.A_Name_Latin));
+    const name=key(supplement.A_Name),latin=key(supplement.A_Name_Latin);
+    const candidates=[byCode.get(code),byEnglish.get(name),byScientific.get(latin)].filter((r):r is SourceRow=>r!==undefined);
+    const base=codeIndex.ambiguous.has(code)||englishIndex.ambiguous.has(name)||scientificIndex.ambiguous.has(latin)||new Set(candidates).size>1?undefined:candidates[0];
     if (!base) {
       unmatched.push(code || clean(supplement.A_Name) || clean(supplement.A_Name_Latin) || 'unnamed source row');
       continue;
@@ -60,7 +59,7 @@ export function mergeAnimalEnglishSupplement(baseRows: SourceRow[], supplementRo
 }
 
 export function mergeDisplayAreaEnglishSupplement(baseRows: SourceRow[], supplementRows: SourceRow[]) {
-  const byCode = new Map(baseRows.map((row) => [clean(row.E_no), row]));
+  const byCode = uniqueIndex(baseRows,row=>clean(row.E_no)).result;
   const merged = new Map(baseRows.map((row) => [row, { ...row }]));
   const unmatched: string[] = [];
   const coordinateReview: Array<{ code: string; distanceMeters: number }> = [];

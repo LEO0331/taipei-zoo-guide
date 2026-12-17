@@ -1,53 +1,25 @@
-import { copyFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+
+import {mkdir,mkdtemp,readFile,readdir} from 'node:fs/promises';
 import path from 'node:path';
-
-export async function fetchZooCsv(options: {
-  outputDir: string;
-  datasetPage: string;
-  defaultFileName: string;
-  localCsv?: string;
-  resourceUrl?: string;
-}) {
-  await mkdir(options.outputDir, { recursive: true });
-  const force = process.argv.includes('--force');
-  const existing = (await readdir(options.outputDir)).find((file) => file.toLocaleLowerCase().endsWith('.csv'));
-
-  const outputFile = path.join(options.outputDir, options.defaultFileName);
-  let sourceUrl = options.datasetPage;
-  let sourceType = 'existing';
-  if (options.localCsv) {
-    await copyFile(options.localCsv, outputFile);
-    sourceUrl = options.localCsv;
-    sourceType = 'local-file';
-  } else if (options.resourceUrl) {
-    const response = await fetch(options.resourceUrl);
-    if (!response.ok) throw new Error(`CSV download failed: ${response.status} ${response.statusText}`);
-    await writeFile(outputFile, Buffer.from(await response.arrayBuffer()));
-    sourceUrl = options.resourceUrl;
-    sourceType = 'download';
-  } else if (!existing) {
-    throw new Error('No CSV is available. Set LOCAL_CSV or RESOURCE_URL.');
-  }
-
-  const selected = existing && sourceType === 'existing' ? path.join(options.outputDir, existing) : outputFile;
-  const fileStat = await stat(selected);
-  const bytes = await readFile(selected);
-  await writeFile(
-    path.join(options.outputDir, 'source-metadata.json'),
-    `${JSON.stringify(
-      {
-        datasetPage: options.datasetPage,
-        source: sourceUrl,
-        sourceType,
-        downloadedAt: new Date().toISOString(),
-        file: path.basename(selected),
-        fileSize: fileStat.size,
-        encoding: bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 'UTF-8-SIG' : 'UTF-8 or Big5',
-        notes: 'Multimedia URLs are retained as external source references only.',
-      },
-      null,
-      2,
-    )}\n`,
-  );
-  console.log(`Prepared ${selected}`);
+import {atomicWrite,boundedOfficialFetch,sha256} from './sourceAdmission';
+import {decodeCsvBuffer,strictCsv} from '../src/utils/sourceCsv';
+export async function fetchZooCsv(options:{outputDir:string;datasetPage:string;defaultFileName:string;localCsv?:string;resourceUrl?:string}){
+ const existing=(await readdir(options.outputDir)).filter(file=>file.toLowerCase().endsWith('.csv')&&file!=='english-supplement.csv').sort();
+ if(!options.localCsv&&!options.resourceUrl){
+  if(!existing.length)throw Error('No retained CSV; specify LOCAL_CSV or RESOURCE_URL');
+  console.log('Retained source unchanged. Supply an explicit resource to stage a candidate.');
+  return;
+ }
+ if(!existing.length)throw Error('No retained header contract; review new source manually');
+ const previous=decodeCsvBuffer(await readFile(path.join(options.outputDir,existing[0]))).text;
+ const header=Object.keys(strictCsv(previous)[0]);
+ const bytes=options.localCsv?await readFile(options.localCsv):await boundedOfficialFetch(options.resourceUrl!);
+ if(bytes.length>25_000_000)throw Error('CSV source oversized');
+ const decoded=decodeCsvBuffer(bytes),rows=strictCsv(decoded.text,header);
+ const parent=path.resolve('data/pending',path.basename(options.outputDir));
+ await mkdir(parent,{recursive:true});
+ const dir=await mkdtemp(path.join(parent,'candidate-'));
+ await atomicWrite(path.join(dir,options.defaultFileName),bytes);
+ await atomicWrite(path.join(dir,'source-metadata.json'),JSON.stringify({datasetPage:options.datasetPage,source:options.resourceUrl??'explicit local file',sourceType:options.resourceUrl?'download':'local-file',downloadedAt:new Date().toISOString(),file:options.defaultFileName,fileSize:bytes.length,sha256:sha256(bytes),encoding:decoded.encoding,rows:rows.length,notes:'Candidate only; media references retain original licensing limitations.'},null,2)+'\n');
+ console.log('Staged CSV candidate: '+dir+'; retained source unchanged.');
 }

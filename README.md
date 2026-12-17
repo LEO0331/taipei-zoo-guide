@@ -54,7 +54,7 @@ flowchart LR
 
 This is an educational public-data explorer, not a real-time wildlife service.
 
-- Riverfront bird and reptile records cover historical surveys from 2012–2015. They do not establish current presence, population size, habitat quality, safety, or a guaranteed sighting.
+- Riverfront bird and reptile records cover historical surveys from 2014–2015. They do not establish current presence, population size, habitat quality, safety, or a guaranteed sighting.
 - Record count, distinct species, and summed source-recorded individuals are different measures. Do not combine them into a biodiversity score or rank areas definitively.
 - “Endemic” is not a conservation-status determination; “alien” is not automatically invasive or harmful.
 - Map points are source-record coordinates. Do not use them to track, capture, feed, handle, relocate, or disturb wildlife.

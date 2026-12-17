@@ -1,6 +1,7 @@
 export type ZooGuideModule = 'animals' | 'plants' | 'exhibit_areas' | 'events' | 'taipei_biodiversity_species_survey_points' | 'riverfront_bird_observations' | 'riverfront_reptile_observations';
 
 export type RiverfrontBirdObservation = {
+  sourceIdentity?: string;
   id: string; module: 'riverfront_bird_observations'; familyName: string; scientificName: string; commonNameZh: string;
   endemicRaw: string; endemicType: 'endemic_species' | 'endemic_subspecies' | 'none' | 'unknown';
   alienRaw: string; isAlienSpecies: boolean | null; statusRaw: string;
@@ -12,6 +13,7 @@ export type RiverfrontBirdObservation = {
 };
 
 export type RiverfrontReptileObservation = {
+  sourceIdentity?: string;
   id: string; module: 'riverfront_reptile_observations'; sourceSequenceNumber: string;
   groupRaw: string; group: string; familyName: string; scientificName: string; commonNameZh: string;
   endemicRaw: string; endemicType: 'endemic_species' | 'endemic_subspecies' | 'none' | 'unknown';
@@ -278,6 +280,7 @@ export type ZooPlantSummary = {
 };
 
 export type TaipeiBiodiversitySpeciesSurveyPointRecord = {
+  sourceIdentity?: string;
   id: string;
   module: 'taipei_biodiversity_species_survey_points';
   resourceName?: string;

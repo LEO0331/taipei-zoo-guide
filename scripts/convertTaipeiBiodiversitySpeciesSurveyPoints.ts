@@ -1,5 +1,6 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { sourceIdentities,sha256 } from './sourceAdmission';
 import { TaipeiBiodiversitySpeciesSurveyPointRecord } from '../src/models';
 import { decodeCsvBuffer, normalizeBiodiversitySurveyPointRow, parseCsv } from '../src/utils/zooGuideData';
 import { mergeConversionReport, writeJson } from './zooGuideCsv';
@@ -22,17 +23,18 @@ async function main() {
     const rows = parseCsv(decoded.text);
     const resourceName = resourceNameFromFile(file);
     const resourceYear = Number(file.match(/^\d{4}/)?.[0]);
+    const identities=sourceIdentities(resourceName,rows);
     records.push(
       ...rows.map((row, rowIndex) =>
-        normalizeBiodiversitySurveyPointRow(row, {
+        ({...normalizeBiodiversitySurveyPointRow(row, {
           rowIndex,
           resourceName,
           ...(Number.isFinite(resourceYear) ? { resourceYear } : {}),
           sourceFileName: file,
-        }),
+        }),sourceIdentity:identities[rowIndex]}),
       ),
     );
-    sources.push({ file, fileSize: bytes.byteLength, encoding: decoded.encoding, rows: rows.length, resourceName, resourceYear });
+    sources.push({ file, sha256:sha256(bytes),fileSize: bytes.byteLength, encoding: decoded.encoding, rows: rows.length, resourceName, resourceYear });
   }
   await writeJson(path.join(OUTPUT_DIR, 'taipei-biodiversity-species-survey-points.json'), records);
   await mergeConversionReport(OUTPUT_DIR, 'taipeiBiodiversitySpeciesSurveyPoints', {

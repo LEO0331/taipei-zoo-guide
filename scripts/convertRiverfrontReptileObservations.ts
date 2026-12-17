@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { sha256 } from './sourceAdmission';
+import { sha256,sourceIdentities } from './sourceAdmission';
 import { observationDate, observationQuantity } from '../src/utils/observationContracts';
 import type { RiverfrontReptileObservation } from '../src/models';
 import { decodeCsvBuffer, parseCsv, twd97ToWgs84 } from '../src/utils/zooGuideData';
@@ -30,7 +30,8 @@ async function main() {
   const bytes = await readFile(input);
   const rows = parseCsv(decodeCsvBuffer(bytes).text);
   const seen = new Set<string>();
-  const records = rows.map(observation).filter((record) => !seen.has(JSON.stringify(record.sourceRow)) && !!seen.add(JSON.stringify(record.sourceRow)));
+  const identities=sourceIdentities('riverfront-reptile',rows);
+  const records = rows.map((row,index)=>({...observation(row,index),sourceIdentity:identities[index]})).filter((record) => !seen.has(JSON.stringify(record.sourceRow)) && !!seen.add(JSON.stringify(record.sourceRow)));
   await writeJson(path.join(output, 'observations.json'), records);
   await writeJson(path.join(output, 'observations.geojson'), { type: 'FeatureCollection', features: records.filter((record) => record.hasValidCoordinates).map((record) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [record.longitude, record.latitude] }, properties: { ...record, sourceRow: undefined } })) });
   await writeJson(path.join(output, 'metadata.json'), { datasetPage: 'https://data.taipei/dataset/detail?id=320ee03a-7944-4033-9317-1373fa8615f8', sourceCrs: 'EPSG:3826 (TWD97 / TM2 zone 121)', targetCrs: 'EPSG:4326 (WGS84)', coverage: coverage(records), sourceSha256:sha256(bytes), recordCount: records.length, officialFields: Object.keys(rows[0] ?? {}) });
