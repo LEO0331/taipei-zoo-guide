@@ -35,5 +35,5 @@ export function useZooGuideData(activeTab:Tab){
     return {animals:get('animals',[])!,plants:get('plants',[])!,exhibitAreas:get('exhibits',[])!,events:get('events',[])!.map(event=>({...event,eventStatus:getZooEventStatus(event)})),biodiversity:get('biodiversity',[])!,biodiversitySummary:get('biodiversitySummary',null),birds:get('birds',[])!,reptiles:get('reptiles',[])!};
   },[states]);
   const summary=useMemo(()=>buildZooGuideSummary(data.animals,data.exhibitAreas,data.events,data.plants,[],data.birds,data.reptiles),[data]);
-  return {...data,summary,loading:keys.filter(key=>['idle','loading'].includes(states[key].status)),failed:keys.filter(key=>states[key].status==='unavailable'),loadDataset};
+  return {...data,summary,loading:keys.filter(key=>states[key].status==='loading'||(states[key].status==='idle'&&tabDatasets[activeTab].includes(key))),failed:keys.filter(key=>states[key].status==='unavailable'),loadDataset};
 }

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/prepareRelease.mjs",
     "preview": "vite preview",
     "test": "vitest run --config vitest.config.ts",
     "test:e2e": "npm run build && playwright test",
@@ -21,7 +21,9 @@
     "data:convert:exhibit-areas": "tsx scripts/convertZooExhibitAreas.ts",
     "data:convert:events": "tsx scripts/convertZooEvents.ts",
     "data:convert:plants": "tsx scripts/convertZooPlants.ts && tsx scripts/buildZooPlantSummary.ts",
-    "data:convert:biodiversity": "tsx scripts/convertTaipeiBiodiversitySpeciesSurveyPoints.ts && tsx scripts/buildTaipeiBiodiversitySpeciesSurveyPointSummary.ts"
+    "data:convert:biodiversity": "tsx scripts/convertTaipeiBiodiversitySpeciesSurveyPoints.ts && tsx scripts/buildTaipeiBiodiversitySpeciesSurveyPointSummary.ts",
+    "check:architecture": "node scripts/checkArchitecture.mjs",
+    "check:budgets": "node scripts/checkBudgets.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
@@ -42,5 +44,8 @@
     "typescript": "^5.7.2",
     "vite": "^8.4.4",
     "vitest": "^4.1.12"
+  },
+  "engines": {
+    "node": "22.23.5"
   }
 }
