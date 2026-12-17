@@ -57,14 +57,7 @@ test.describe('dataset admission and accessibility',()=>{
   await page.evaluate(()=>document.fonts.ready);
   const image=await page.locator('.app').screenshot({animations:'disabled',caret:'hide'});
   const name=en?'en-desktop.png':'zh-mobile.png';
-  let expected:Buffer|undefined;
-  try{expected=await readFile('test/goldens/'+name);}catch(error){if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;}
-  if(!expected){
-   const base64=image.toString('base64');
-   for(let i=0;i<base64.length;i+=12000)console.log('GOLDEN_CHUNK '+name+' '+i+' '+base64.slice(i,i+12000));
-   console.log('GOLDEN_END '+name+' '+base64.length);
-   throw Error('Missing reviewed visual baseline: '+name);
-  }
+  const expected=await readFile('test/goldens/'+name);
   expect(image.equals(expected)).toBe(true);
  });
 });
