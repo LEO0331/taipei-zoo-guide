@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState,useRef,useEffect } from 'react';
+import {loadBiodiversityYear} from '../data/biodiversityPartitions';
 import { Search } from 'lucide-react';
 import { getTranslation } from '../i18n';
 import type { BiodiversitySpeciesClassGroup, BiodiversitySurveyMethodCategory, Language, TaipeiBiodiversitySpeciesSurveyPointRecord, TaipeiBiodiversitySpeciesSurveyPointSummary } from '../models';
@@ -29,12 +30,25 @@ export function BiodiversityGuide({
   const [method, setMethod] = useState('');
   const [withinTaipei, setWithinTaipei] = useState(false);
   const [nearZoo, setNearZoo] = useState(false);
-  const hasDetails = records.length > 0;
-  const years = hasDetails ? sortedUnique(records.map((record) => record.surveyYear?.toString())) : datasetSummary?.bySurveyYear.map((row) => String(row.surveyYear)) ?? [];
+  const [partitionYear,setPartitionYear]=useState('');
+  const [partition,setPartition]=useState<TaipeiBiodiversitySpeciesSurveyPointRecord[]|null>(null);
+  const [partitionState,setPartitionState]=useState<'idle'|'loading'|'unavailable'>('idle');
+  const request=useRef<AbortController|null>(null);
+  useEffect(()=>()=>request.current?.abort(),[]);
+  const chooseYear=async()=>{
+    if(!partitionYear)return;
+    request.current?.abort();const controller=new AbortController();request.current=controller;
+    setPartitionState('loading');
+    try{const rows=await loadBiodiversityYear(partitionYear,controller.signal);if(controller.signal.aborted)return;setPartition(rows);setYear('');setPartitionState('idle');}
+    catch{if(!controller.signal.aborted)setPartitionState('unavailable');}
+  };
+  const details=records.length?records:partition??[];
+  const hasDetails = details.length > 0;
+  const years = hasDetails ? sortedUnique(details.map((record) => record.surveyYear?.toString())) : datasetSummary?.bySurveyYear.map((row) => String(row.surveyYear)) ?? [];
   const classGroups = hasDetails ? sortedUnique(records.map((record) => record.speciesClassGroup)) : datasetSummary?.bySpeciesClassGroup.map((row) => row.speciesClassGroup) ?? [];
   const methods = hasDetails ? sortedUnique(records.map((record) => record.surveyMethodCategory)) : datasetSummary?.bySurveyMethodCategory.map((row) => row.surveyMethodCategory) ?? [];
   const query = search.trim().toLocaleLowerCase();
-  const filtered = records.filter((record) => {
+  const filtered = details.filter((record) => {
     const searchable = [record.speciesName, record.speciesClass, record.surveyMethod, record.surveyYear?.toString(), record.resourceName];
     if (query && !searchable.some((value) => value?.toLocaleLowerCase().includes(query))) return false;
     if (year && record.surveyYear?.toString() !== year) return false;
@@ -59,6 +73,7 @@ export function BiodiversityGuide({
         <h2>{t.taipeiBiodiversitySpeciesSurveyPoints}</h2>
         <p>{t.biodiversitySubtitle}</p>
       </header>
+      {!records.length && <section className="notice" data-testid="partition-controls"><label>{language==='zh'?'選擇調查年度':'Select survey year'}<select value={partitionYear} onChange={e=>setPartitionYear(e.target.value)}><option value="">{language==='zh'?'請選擇':'Choose year'}</option>{(datasetSummary?.bySurveyYear??[]).map(row=><option key={row.surveyYear} value={String(row.surveyYear)}>{row.surveyYear}</option>)}</select></label><button type="button" disabled={!partitionYear||partitionState==='loading'} onClick={()=>void chooseYear()}>{language==='zh'?'載入單一年度':'Load selected year'}</button>{partitionState==='loading'&&<p role="status">{language==='zh'?'載入中…':'Loading…'}</p>}{partitionState==='unavailable'&&<p role="alert">{language==='zh'?'年度資料暫時無法載入':'Year dataset unavailable'}</p>}{partition&&<p data-testid="partition-scope">{language==='zh'?'目前僅顯示已載入年度資料，非全資料集。':'Only the loaded survey year is shown, not the complete dataset.'} {partition[0]?.surveyYear}</p>}{partition&&<button type="button" onClick={onLoadDetails} disabled={isLoadingDetails}>{language==='zh'?'載入所有年度':'Load all years'}</button>}</section>}
       {hasDetails ? <section className="filters">
         <div className="filter-grid compact">
           <label>{t.surveyYear}<select value={year} onChange={(event) => setYear(event.target.value)}><option value="">{t.all}</option>{years.map((value) => <option key={value}>{value}</option>)}</select></label>
@@ -71,7 +86,7 @@ export function BiodiversityGuide({
         </div>
       </section>
       : <section className="notice biodiversity-details-prompt">
-        <p>{language === 'zh' ? '概覽與圖表使用輕量摘要載入。若要搜尋、篩選或查看逐筆調查資料，才需下載完整的 72,286 筆紀錄（約 113 MB）。' : 'The overview and charts load from a lightweight summary. Search, filters, and individual survey records require the full 72,286-record download (about 113 MB).'}</p>
+        <p>{language === 'zh' ? '概覽與圖表使用輕量摘要載入。若要搜尋、篩選或查看逐筆調查資料，才需下載所選年度或完整詳細紀錄。' : 'The overview and charts load from a lightweight summary. Search, filters, and individual survey records can use one selected survey year or the full detailed dataset.'}</p>
         <button className="primary-button" onClick={onLoadDetails} disabled={isLoadingDetails}>{isLoadingDetails ? (language === 'zh' ? '正在載入詳細紀錄…' : 'Loading detailed records…') : (language === 'zh' ? '載入詳細紀錄' : 'Load detailed records')}</button>
       </section>}
       <ResultLine count={hasDetails ? filtered.length : summary.totalRecords} language={language} />
@@ -88,7 +103,7 @@ export function BiodiversityGuide({
         <table>
           <thead><tr><th>{t.surveyDate}</th><th>{t.speciesClass}</th><th>{t.speciesName}</th><th>{t.observationCount}</th><th>{t.surveyMethod}</th><th>{t.coordinateUncertainty}</th><th>{t.resourceYear}</th></tr></thead>
           <tbody>{filtered.slice(0, 100).map((record) => (
-            <tr key={record.id} onClick={() => onSelect(record)}>
+            <tr key={record.id} tabIndex={0} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onSelect(record);}}} onClick={()=>onSelect(record)}>
               <td>{record.surveyDate}</td><td>{record.speciesClass}</td><td>{record.speciesName}</td><td>{record.observationCount}</td><td>{record.surveyMethod}</td><td>{record.coordinateUncertaintyRaw}</td><td>{record.resourceYear}</td>
             </tr>
           ))}</tbody>

@@ -1,5 +1,5 @@
 
-import {readdir,readFile,writeFile} from 'node:fs/promises';
+import {readdir,readFile,writeFile,mkdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 const sha = bytes=>createHash('sha256').update(bytes).digest('hex');
 async function walk(dir,prefix=''){
@@ -22,6 +22,25 @@ for(const [file,field] of [['riverfront-bird-observations/observations.json','su
  for(const row of rows)row[field]=field==='sourceRow'?{}:'';
  await writeFile(path,JSON.stringify(rows)+'\n');
 }
+
+ // Derive only from the already admitted dataset. No additional source or precision.
+ const biodiversity=JSON.parse(await readFile('dist/data/taipei-biodiversity-species-survey-points.json','utf8'));
+ const groups=new Map();
+ for(const row of biodiversity){
+  const year=Number.isInteger(row.surveyYear)&&row.surveyYear>=1900&&row.surveyYear<=2100?String(row.surveyYear):'unknown';
+  if(!groups.has(year))groups.set(year,[]);
+  groups.get(year).push(row);
+ }
+ const directory='dist/data/biodiversity-partitions';await mkdir(directory,{recursive:true});
+ const partitions=[];
+ for(const [year,rows] of [...groups].sort(([a],[b])=>a.localeCompare(b,'en'))){
+  const name=year+'.json',bytes=Buffer.from(JSON.stringify(rows)+'\n');
+  if(bytes.length>35_000_000)throw Error('Biodiversity partition exceeds budget: '+year);
+  await writeFile(directory+'/'+name,bytes);
+  partitions.push({year,filename:name,count:rows.length,bytes:bytes.length,sha256:sha(bytes)});
+ }
+ if(partitions.reduce((total,p)=>total+p.count,0)!==biodiversity.length)throw Error('Partition reconciliation failed');
+ await writeFile(directory+'/index.json',JSON.stringify({total:biodiversity.length,partitions})+'\n');
 const files=(await walk('dist')).filter(p=>p!=='service-worker.js'&&p!=='release-manifest.json');
 const assets={};
 for(const path of files){

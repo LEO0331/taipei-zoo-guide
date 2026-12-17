@@ -150,7 +150,7 @@ function GlobalSearch({ value, onChange, language }: { value: string; onChange: 
   return (
     <label className="search-field global-search">
       <Search size={18} />
-      <input value={value} placeholder={t.searchPlaceholder} onChange={(event) => onChange(event.target.value)} />
+      <input value={value} aria-label={t.searchPlaceholder} placeholder={t.searchPlaceholder} onChange={(event) => onChange(event.target.value)} />
     </label>
   );
 }
